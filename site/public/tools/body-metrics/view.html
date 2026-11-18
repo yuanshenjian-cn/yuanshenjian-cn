@@ -1293,7 +1293,7 @@
           <p class="result-note" id="vo2-note"><span class="grade ok">良好</span> 同龄男性</p>
         </div>
         <p class="hint" id="vo2-hint">
-          Uth 公式 15.3 × HRmax ÷ 静息心率，仅适用于安静状态下的粗略估算，误差约 ±10–15%。
+          Uth 公式 15.3 × HRmax ÷ 静息心率，误差约 ±10–15%，要精确请做心肺运动试验（CPET）。分级依据 Cooper 研究所有氧能力常模，按年龄与性别分层。
         </p>
       </div>
     </section>
@@ -2071,9 +2071,9 @@
     el.vo2Status.textContent = g.text;
     el.vo2Value.textContent = vo2.toFixed(0);
     el.vo2Note.innerHTML = grade(g.tone, g.text) + ' 同龄' +
-      (state.sex === 'male' ? '男性' : '女性') + '（Cooper 常模）';
-    el.vo2Hint.innerHTML = 'Uth 公式 15.3 × HRmax ÷ 静息心率，仅适用于安静状态下的粗略估算，' +
-      '个体误差约 ±10–15%。要精确请做心肺运动试验（CPET）。';
+      (state.sex === 'male' ? '男性' : '女性');
+    el.vo2Hint.innerHTML = 'Uth 公式 15.3 × HRmax ÷ 静息心率，误差约 ±10–15%，' +
+      '要精确请做心肺运动试验（CPET）。分级依据 Cooper 研究所有氧能力常模，按年龄与性别分层。';
   }
 
   function renderMeta(bmi) {
