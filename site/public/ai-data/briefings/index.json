@@ -1,6 +1,23 @@
 {
-  "generated": "2026-11-17T00:00:00.000Z",
+  "generated": "2026-11-23T00:00:00.000Z",
   "items": [
+    {
+      "slug": "2026-11-23",
+      "title": "2026-11-23 AI 简报：OpenAI 发布 GPT-6.2 双模型；Anthropic IPO 定价 83 美元并完成发行",
+      "excerpt": "本期确认 6 件动态：OpenAI 发布 GPT-6.2 Astra 与 Sol；Google 发布 Gemini 4 Neon；Google 开放 Genie 4 并升级 Project Genie；Gemini API 预览 Tool Retrieval；OpenAI 推出 ChatGPT for Sales；Anthropic IPO 以每股 83 美元定价并完成发行。",
+      "tags": [
+        "AI",
+        "OpenAI",
+        "Google",
+        "Anthropic",
+        "模型",
+        "API",
+        "Agent",
+        "IPO"
+      ],
+      "date": "2026-11-23T00:00:00.000Z",
+      "url": "/ai/briefings/2026-11-23"
+    },
     {
       "slug": "2026-11-17",
       "title": "2026-11-17 AI 简报：OpenAI 发布 GPT-6 Cyber；Anthropic 推出 Fable 5.2 与 Mythos 5.2",
@@ -2106,6 +2123,23 @@
     }
   ],
   "briefings": [
+    {
+      "slug": "2026-11-23",
+      "title": "2026-11-23 AI 简报：OpenAI 发布 GPT-6.2 双模型；Anthropic IPO 定价 83 美元并完成发行",
+      "excerpt": "本期确认 6 件动态：OpenAI 发布 GPT-6.2 Astra 与 Sol；Google 发布 Gemini 4 Neon；Google 开放 Genie 4 并升级 Project Genie；Gemini API 预览 Tool Retrieval；OpenAI 推出 ChatGPT for Sales；Anthropic IPO 以每股 83 美元定价并完成发行。",
+      "tags": [
+        "AI",
+        "OpenAI",
+        "Google",
+        "Anthropic",
+        "模型",
+        "API",
+        "Agent",
+        "IPO"
+      ],
+      "date": "2026-11-23T00:00:00.000Z",
+      "url": "/ai/briefings/2026-11-23"
+    },
     {
       "slug": "2026-11-17",
       "title": "2026-11-17 AI 简报：OpenAI 发布 GPT-6 Cyber；Anthropic 推出 Fable 5.2 与 Mythos 5.2",
