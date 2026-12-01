@@ -1,0 +1,1243 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>存钱目标与应急金</title>
+<meta name="description" content="为一个具体目标算存多久、每月该存多少，以及应急金该攒几个月。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M6 26V12l10-6 10 6v14' fill='none' stroke='%230e8496' stroke-width='2.4' stroke-linejoin='round'/%3E%3Cpath d='M12 26v-8h8v8' fill='none' stroke='%230e8496' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <script>
+    /* 主题：与站点开关共用 theme-preference（light / dark / system），未设置时跟随系统 */
+    (function () {
+      var KEY = "theme-preference";
+      function isDark() {
+        var stored = null;
+        try { stored = localStorage.getItem(KEY); } catch (e) {}
+        if (stored === "dark") return true;
+        if (stored === "light") return false;
+        try {
+          return window.matchMedia("(prefers-color-scheme: dark)").matches;
+        } catch (e) {
+          return false;
+        }
+      }
+      function apply() {
+        document.documentElement.classList.toggle("dark", isDark());
+      }
+      apply();
+      window.addEventListener("storage", function (event) {
+        if (event.key === KEY) apply();
+      });
+      try {
+        window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", apply);
+      } catch (e) {}
+    })();
+  </script>
+<style>
+  :root {
+    color-scheme: light;
+    --page-bg: #f4f5f7;
+    --surface: #ffffff;
+    --surface-2: #f1f2f4;
+    --border: #e3e5e9;
+    --border-soft: #eef0f2;
+    --ink: #1c2026;
+    --muted: #68707b;
+    --accent: #0e8496;
+    --accent-ink: #0a6b79;
+    --up: #c2544a;
+    --up-ink: #a5443b;
+    --down: #12936f;
+    --down-ink: #0c7757;
+    --warn: #b57d20;
+    --warn-ink: #94661a;
+    --shadow: 0 20px 48px -34px rgba(17, 24, 39, .45);
+  }
+  .dark {
+    color-scheme: dark;
+    --page-bg: #101114;
+    --surface: #191b1f;
+    --surface-2: #22252a;
+    --border: #2d3137;
+    --border-soft: #24272c;
+    --ink: #eceef2;
+    --muted: #9aa1ac;
+    --accent: #43c6db;
+    --accent-ink: #7ddcec;
+    --up: #e88f86;
+    --up-ink: #f2ada6;
+    --down: #4cc79b;
+    --down-ink: #7fe0bc;
+    --warn: #e0ae62;
+    --warn-ink: #eec48c;
+    --shadow: 0 24px 58px -32px rgba(0, 0, 0, .9);
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+
+  body {
+    margin: 0;
+    padding: clamp(12px, 2vh, 20px) 20px 40px;
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    background: var(--page-bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+      "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  .page { width: 100%; max-width: 500px; }
+
+  .head { margin-bottom: 12px; text-align: center; }
+  .title {
+    margin: 0;
+    font-size: 20px;
+    line-height: 28px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .subtitle {
+    margin: 2px 0 0;
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--muted);
+  }
+
+  button {
+    font: inherit;
+    color: inherit;
+    transition: background-color .15s ease, color .15s ease,
+      border-color .15s ease;
+  }
+  button:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--accent) 60%, transparent);
+    outline-offset: 2px;
+  }
+
+  .tabs {
+    display: flex;
+    gap: 3px;
+    margin-bottom: 12px;
+    padding: 3px;
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    background: var(--surface-2);
+  }
+  .tabs button {
+    flex: 1;
+    min-width: 0;
+    height: 32px;
+    padding: 0 4px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 20px;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .tabs button:hover:not([aria-selected="true"]) {
+    background: color-mix(in srgb, var(--ink) 5%, transparent);
+    color: var(--ink);
+  }
+  .tabs button[aria-selected="true"] {
+    border-color: color-mix(in srgb, var(--accent) 28%, transparent);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  .card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: 16px 18px 18px;
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .card + .card { margin-top: 12px; }
+  @keyframes cardIn {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: none; }
+  }
+  .card:not([hidden]) { animation: cardIn .18s ease-out both; }
+  @media (prefers-reduced-motion: reduce) {
+    .card:not([hidden]) { animation: none; }
+  }
+  .card::before {
+    content: "";
+    position: absolute;
+    top: -120px;
+    left: 50%;
+    width: 280px;
+    height: 220px;
+    background: radial-gradient(circle,
+      color-mix(in srgb, var(--accent) 11%, transparent) 0%, transparent 68%);
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+  .card > * { position: relative; }
+
+  .card-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .card-title {
+    font-size: 13px;
+    line-height: 20px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .card-total {
+    margin-left: auto;
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .fields {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    height: 46px;
+    padding: 0 14px;
+    border: 1px solid transparent;
+    border-radius: 14px;
+    background: var(--surface-2);
+    cursor: text;
+    transition: border-color .15s ease;
+  }
+  .row:focus-within {
+    border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  }
+  .row-label {
+    flex: none;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .row-value {
+    display: flex;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: 4px;
+    min-width: 0;
+  }
+  .num {
+    display: inline-block;
+    width: 5.2em;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    outline: none;
+  }
+  .num.is-narrow { width: 3.6em; }
+  .num::placeholder {
+    color: color-mix(in srgb, var(--muted) 70%, transparent);
+    font-size: 13px;
+    font-weight: 400;
+  }
+  .num::selection { background: color-mix(in srgb, var(--accent) 28%, transparent); }
+  .unit {
+    flex: none;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type="number"] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+
+  .stepper {
+    display: inline-flex;
+    align-items: stretch;
+    flex: none;
+    height: 32px;
+    margin-left: auto;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    overflow: hidden;
+    transition: border-color .15s ease, box-shadow .15s ease;
+  }
+  .stepper:has(:focus-visible) {
+    border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent);
+  }
+  .stepper .row-value {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 0 5px;
+    border-left: 1px solid var(--border-soft);
+    border-right: 1px solid var(--border-soft);
+  }
+  .step-btn {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 28px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: color-mix(in srgb, var(--ink) 62%, var(--muted));
+    font-size: 17px;
+    font-weight: 400;
+    line-height: 1;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    transition: background-color .12s ease, color .12s ease;
+  }
+  .step-btn:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--accent) 9%, transparent);
+    color: var(--accent);
+  }
+  .step-btn:active:not(:disabled) {
+    background: color-mix(in srgb, var(--accent) 18%, transparent);
+    color: var(--accent);
+  }
+  .step-btn:disabled {
+    color: color-mix(in srgb, var(--muted) 30%, transparent);
+    cursor: default;
+  }
+  .step-btn:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+    outline-offset: -3px;
+    border-radius: 8px;
+  }
+
+  .chips {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    margin-top: 8px;
+    padding: 3px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--surface-2);
+  }
+  .chip {
+    flex: 1;
+    min-width: 0;
+    height: 30px;
+    padding: 0 2px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12.5px;
+    line-height: 20px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .chip:hover:not([aria-pressed="true"]) {
+    background: color-mix(in srgb, var(--ink) 5%, transparent);
+    color: var(--ink);
+  }
+  .chip[aria-pressed="true"] {
+    border-color: color-mix(in srgb, var(--accent) 28%, transparent);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .chips-caption {
+    margin: 12px 2px 0;
+    font-size: 11.5px;
+    line-height: 17px;
+    color: var(--muted);
+  }
+  .chips-caption b {
+    font-weight: 500;
+    color: color-mix(in srgb, var(--ink) 82%, var(--muted));
+  }
+
+  .result { text-align: center; margin-top: 16px; }
+  .result-label {
+    margin: 0;
+    font-size: 12px;
+    line-height: 18px;
+    letter-spacing: .04em;
+    color: var(--muted);
+  }
+  .result-value {
+    margin: 2px 0 0;
+    font-size: clamp(32px, 9.5vw, 40px);
+    line-height: 1.14;
+    font-weight: 500;
+    letter-spacing: -.02em;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+  .result-value .u {
+    margin-left: 3px;
+    font-size: .40em;
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--muted);
+  }
+  .result-formula {
+    margin: 5px 0 0;
+    font-size: 11px;
+    line-height: 16px;
+    font-variant-numeric: tabular-nums;
+    color: color-mix(in srgb, var(--muted) 82%, transparent);
+  }
+  .result-note {
+    margin: 8px 0 0;
+    padding-top: 10px;
+    border-top: 1px solid var(--border-soft);
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--muted);
+  }
+  .result-note b {
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  .progress {
+    height: 8px;
+    margin: 14px 0 0;
+    border-radius: 4px;
+    background: var(--surface-2);
+    overflow: hidden;
+  }
+  .progress-bar {
+    height: 100%;
+    border-radius: 4px;
+    background: var(--accent);
+    transition: width .25s ease;
+  }
+  .progress-foot {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 5px;
+    font-size: 10.5px;
+    line-height: 15px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    margin: 14px 0 0;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    text-align: center;
+  }
+  .metric { min-width: 0; }
+  .metric dt {
+    font-size: 11px;
+    line-height: 16px;
+    color: var(--muted);
+  }
+  .metric dd {
+    margin: 0;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+  .metric dd small {
+    font-size: 10px;
+    font-weight: 400;
+    color: var(--muted);
+  }
+
+  .hint {
+    margin: 13px 0 0;
+    padding-top: 11px;
+    border-top: 1px dashed var(--border);
+    font-size: 11.5px;
+    line-height: 17.5px;
+    color: var(--muted);
+  }
+  .hint b {
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  .reset-row {
+    display: flex;
+    justify-content: center;
+    margin-top: 14px;
+  }
+  .reset-button {
+    height: 32px;
+    padding: 0 15px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: transparent;
+    font-size: 12px;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .reset-button:hover {
+    border-color: color-mix(in srgb, var(--accent) 38%, transparent);
+    color: var(--ink);
+  }
+
+  .foot {
+    margin: 14px 6px 0;
+    font-size: 10.5px;
+    line-height: 16px;
+    color: color-mix(in srgb, var(--muted) 88%, transparent);
+    text-align: center;
+  }
+  .foot p { margin: 0; }
+  .foot p + p { margin-top: 4px; }
+
+  @media (max-width: 420px) {
+    body { padding-left: 12px; padding-right: 12px; }
+    .card { padding: 14px 14px 16px; border-radius: 18px; }
+    .chip { font-size: 11.5px; }
+    .num { width: 4.8em; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="head">
+    <h1 class="title">存钱目标与应急金</h1>
+    <p class="subtitle">为一个目标算进度，给生活留条退路</p>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="模式">
+    <button type="button" role="tab" id="tab-goal" data-tab="goal"
+            aria-selected="true" aria-controls="panel-goal">目标存钱</button>
+    <button type="button" role="tab" id="tab-emergency" data-tab="emergency"
+            aria-selected="false" aria-controls="panel-emergency" tabindex="-1">应急金</button>
+  </div>
+
+  <div id="panel-goal" role="tabpanel" aria-labelledby="tab-goal">
+    <section class="card" aria-label="目标条件">
+      <div class="card-head">
+        <span class="card-title">目标条件</span>
+        <span class="card-total" id="goal-total">—</span>
+      </div>
+
+      <div class="chips" id="mode-chips" role="group" aria-label="计算方向">
+        <button type="button" class="chip" data-mode="time" aria-pressed="true">算要多久</button>
+        <button type="button" class="chip" data-mode="monthly" aria-pressed="false">算每月存多少</button>
+      </div>
+
+      <div class="fields">
+        <div class="row">
+          <label class="row-label" for="target">目标金额</label>
+          <div class="stepper">
+            <button type="button" class="step-btn" data-step-target="target" data-step="-1" aria-label="目标金额减少">−</button>
+            <span class="row-value">
+              <input id="target" class="num" type="number" inputmode="numeric" min="1000" max="50000000" step="1000" value="100000" aria-label="目标金额，单位元">
+              <span class="unit">元</span>
+            </span>
+            <button type="button" class="step-btn" data-step-target="target" data-step="1" aria-label="目标金额增加">+</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <label class="row-label" for="have">已经存了</label>
+          <div class="stepper">
+            <button type="button" class="step-btn" data-step-target="have" data-step="-1" aria-label="已存金额减少">−</button>
+            <span class="row-value">
+              <input id="have" class="num" type="number" inputmode="numeric" min="0" max="50000000" step="500" value="20000" aria-label="已经存下的金额，单位元">
+              <span class="unit">元</span>
+            </span>
+            <button type="button" class="step-btn" data-step-target="have" data-step="1" aria-label="已存金额增加">+</button>
+          </div>
+        </div>
+
+        <div class="row" id="row-monthly">
+          <label class="row-label" for="monthly">每月存</label>
+          <div class="stepper">
+            <button type="button" class="step-btn" data-step-target="monthly" data-step="-1" aria-label="每月存入减少">−</button>
+            <span class="row-value">
+              <input id="monthly" class="num" type="number" inputmode="numeric" min="0" max="1000000" step="100" value="5000" aria-label="每月存入金额，单位元">
+              <span class="unit">元</span>
+            </span>
+            <button type="button" class="step-btn" data-step-target="monthly" data-step="1" aria-label="每月存入增加">+</button>
+          </div>
+        </div>
+
+        <div class="row" id="row-months" hidden>
+          <label class="row-label" for="months">计划用时</label>
+          <div class="stepper">
+            <button type="button" class="step-btn" data-step-target="months" data-step="-1" aria-label="计划用时减少">−</button>
+            <span class="row-value">
+              <input id="months" class="num is-narrow" type="number" inputmode="numeric" min="1" max="360" step="1" value="12" aria-label="计划用时，单位月">
+              <span class="unit">个月</span>
+            </span>
+            <button type="button" class="step-btn" data-step-target="months" data-step="1" aria-label="计划用时增加">+</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <label class="row-label" for="rate">预期年化</label>
+          <div class="stepper">
+            <button type="button" class="step-btn" data-step-target="rate" data-step="-1" aria-label="预期年化减少">−</button>
+            <span class="row-value">
+              <input id="rate" class="num is-narrow" type="number" inputmode="decimal" min="0" max="20" step="0.5" value="3" aria-label="预期年化收益率，单位百分比">
+              <span class="unit">%</span>
+            </span>
+            <button type="button" class="step-btn" data-step-target="rate" data-step="1" aria-label="预期年化增加">+</button>
+          </div>
+        </div>
+      </div>
+
+      <p class="chips-caption"><b>目标会涨价吗</b>　装修、婚礼这类支出年年涨</p>
+      <div class="chips" id="growth-chips" role="group" aria-label="目标年涨幅">
+        <button type="button" class="chip" data-growth="0" aria-pressed="true">不计</button>
+        <button type="button" class="chip" data-growth="2" aria-pressed="false">2%</button>
+        <button type="button" class="chip" data-growth="3" aria-pressed="false">3%</button>
+        <button type="button" class="chip" data-growth="5" aria-pressed="false">5%</button>
+      </div>
+    </section>
+
+    <section class="card" aria-label="达成进度">
+      <div class="card-head">
+        <span class="card-title">达成进度</span>
+        <span class="card-total" id="goal-status">—</span>
+      </div>
+
+      <div class="result">
+        <p class="result-label" id="result-label">还需要</p>
+        <p class="result-value"><span id="result-value">—</span><span class="u" id="result-unit">个月</span></p>
+        <p class="result-formula" id="result-formula">—</p>
+        <p class="result-note" id="result-note">—</p>
+      </div>
+
+      <div class="progress">
+        <div class="progress-bar" id="progress-bar" style="width: 0%"></div>
+      </div>
+      <div class="progress-foot">
+        <span id="progress-left">已存 0</span>
+        <span id="progress-right">目标 0</span>
+      </div>
+
+      <dl class="metrics">
+        <div class="metric">
+          <dt>总投入</dt>
+          <dd id="m-invest">—</dd>
+        </div>
+        <div class="metric">
+          <dt>收益贡献</dt>
+          <dd id="m-profit">—</dd>
+        </div>
+        <div class="metric">
+          <dt>届时目标</dt>
+          <dd id="m-target">—</dd>
+        </div>
+      </dl>
+
+      <p class="hint" id="goal-hint">
+        月存金额先投进去、再按年化滚复利，所以同样的目标，早开始比多存更省力。
+      </p>
+    </section>
+  </div>
+
+  <div id="panel-emergency" role="tabpanel" aria-labelledby="tab-emergency" hidden>
+    <section class="card" aria-label="应急金条件">
+      <div class="card-head">
+        <span class="card-title">应急金</span>
+        <span class="card-total" id="cover-label">6 个月</span>
+      </div>
+
+      <div class="fields">
+        <div class="row">
+          <label class="row-label" for="expense">每月必要支出</label>
+          <div class="stepper">
+            <button type="button" class="step-btn" data-step-target="expense" data-step="-1" aria-label="每月支出减少">−</button>
+            <span class="row-value">
+              <input id="expense" class="num" type="number" inputmode="numeric" min="500" max="200000" step="500" value="8000" aria-label="每月必要支出，单位元">
+              <span class="unit">元</span>
+            </span>
+            <button type="button" class="step-btn" data-step-target="expense" data-step="1" aria-label="每月支出增加">+</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <label class="row-label" for="emergency">已经存了</label>
+          <div class="stepper">
+            <button type="button" class="step-btn" data-step-target="emergency" data-step="-1" aria-label="已有应急金减少">−</button>
+            <span class="row-value">
+              <input id="emergency" class="num" type="number" inputmode="numeric" min="0" max="5000000" step="500" value="20000" aria-label="已有应急金，单位元">
+              <span class="unit">元</span>
+            </span>
+            <button type="button" class="step-btn" data-step-target="emergency" data-step="1" aria-label="已有应急金增加">+</button>
+          </div>
+        </div>
+      </div>
+
+      <p class="chips-caption"><b>覆盖月数</b>　失业后能撑多久</p>
+      <div class="chips" id="cover-chips" role="group" aria-label="覆盖月数">
+        <button type="button" class="chip" data-cover="3" aria-pressed="false">3 个月</button>
+        <button type="button" class="chip" data-cover="6" aria-pressed="true">6 个月</button>
+        <button type="button" class="chip" data-cover="12" aria-pressed="false">12 个月</button>
+      </div>
+    </section>
+
+    <section class="card" aria-label="应急金结果">
+      <div class="card-head">
+        <span class="card-title">安全垫</span>
+        <span class="card-total" id="em-status">—</span>
+      </div>
+
+      <div class="result">
+        <p class="result-label">需要的应急金</p>
+        <p class="result-value"><span id="em-target">—</span><span class="u">元</span></p>
+        <p class="result-formula" id="em-formula">—</p>
+        <p class="result-note" id="em-note">—</p>
+      </div>
+
+      <div class="progress">
+        <div class="progress-bar" id="em-bar" style="width: 0%"></div>
+      </div>
+      <div class="progress-foot">
+        <span id="em-left">已存 0</span>
+        <span id="em-right">目标 0</span>
+      </div>
+
+      <p class="hint" id="em-hint">
+        常见建议是 3–6 个月。收入越不稳定、行业周期越长、家里只有一份收入，越该往 6–12 个月靠。
+      </p>
+    </section>
+  </div>
+
+  <div class="reset-row">
+    <button type="button" class="reset-button" id="reset">恢复默认</button>
+  </div>
+
+  <footer class="foot">
+    <p>收益按固定年化按月复利测算，实际有波动，不构成投资建议。</p>
+    <p>应急金放货币基金或活期即可，重点是随时能取，不是收益。</p>
+  </footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var KEY = 'ysj-saving-goal-v1';
+  var DEFAULTS = {
+    tab: 'goal',
+    mode: 'time',
+    target: 100000,
+    have: 20000,
+    monthly: 5000,
+    rate: 3,
+    growth: 0,
+    months: 12,
+    expense: 8000,
+    cover: 6,
+    emergency: 20000
+  };
+  var LIMITS = {
+    target: { min: 1000, max: 50000000 },
+    have: { min: 0, max: 50000000 },
+    monthly: { min: 0, max: 1000000 },
+    rate: { min: 0, max: 20 },
+    months: { min: 1, max: 360 },
+    expense: { min: 500, max: 200000 },
+    emergency: { min: 0, max: 5000000 }
+  };
+
+  var state = null;
+  var currentTab = DEFAULTS.tab;
+
+  function byId(id) { return document.getElementById(id); }
+
+  var el = {
+    tabs: byId('tab-goal').parentNode,
+    tabGoal: byId('tab-goal'),
+    tabEmergency: byId('tab-emergency'),
+    panelGoal: byId('panel-goal'),
+    panelEmergency: byId('panel-emergency'),
+
+    modeChips: byId('mode-chips'),
+    target: byId('target'),
+    have: byId('have'),
+    monthly: byId('monthly'),
+    months: byId('months'),
+    rate: byId('rate'),
+    rowMonthly: byId('row-monthly'),
+    rowMonths: byId('row-months'),
+    growthChips: byId('growth-chips'),
+    goalTotal: byId('goal-total'),
+    goalStatus: byId('goal-status'),
+    resultLabel: byId('result-label'),
+    resultValue: byId('result-value'),
+    resultUnit: byId('result-unit'),
+    resultFormula: byId('result-formula'),
+    resultNote: byId('result-note'),
+    progressBar: byId('progress-bar'),
+    progressLeft: byId('progress-left'),
+    progressRight: byId('progress-right'),
+    mInvest: byId('m-invest'),
+    mProfit: byId('m-profit'),
+    mTarget: byId('m-target'),
+    goalHint: byId('goal-hint'),
+
+    expense: byId('expense'),
+    emergency: byId('emergency'),
+    coverChips: byId('cover-chips'),
+    coverLabel: byId('cover-label'),
+    emStatus: byId('em-status'),
+    emTarget: byId('em-target'),
+    emFormula: byId('em-formula'),
+    emNote: byId('em-note'),
+    emBar: byId('em-bar'),
+    emLeft: byId('em-left'),
+    emRight: byId('em-right'),
+    emHint: byId('em-hint'),
+
+    reset: byId('reset')
+  };
+
+  /* ---------- 工具 ---------- */
+
+  function clamp(n, min, max) {
+    return Math.min(max, Math.max(min, n));
+  }
+
+  function money(n) {
+    if (!isFinite(n)) return '—';
+    return Math.round(n).toLocaleString('zh-CN');
+  }
+
+  function wan(n) {
+    if (!isFinite(n)) return '—';
+    if (Math.abs(n) >= 10000) {
+      var v = n / 10000;
+      return (Math.round(v * 10) / 10) + ' 万';
+    }
+    return Math.round(n) + ' 元';
+  }
+
+  function assetAt(principal, monthly, monthlyRate, months) {
+    if (monthlyRate <= 0) return principal + monthly * months;
+    var g = Math.pow(1 + monthlyRate, months);
+    return principal * g + monthly * (g - 1) / monthlyRate;
+  }
+
+  function monthsToReach(principal, monthly, target, monthlyRate, growth) {
+    if (principal >= target) return 0;
+    if (monthly <= 0 && monthlyRate <= 0) return null;
+
+    var annualGrowth = growth / 100;
+    for (var m = 1; m <= 1200; m++) {
+      var asset = assetAt(principal, monthly, monthlyRate, m);
+      var goal = target * Math.pow(1 + annualGrowth, m / 12);
+      if (asset >= goal) return m;
+    }
+    return null;
+  }
+
+  function monthlyNeeded(principal, target, monthlyRate, months, growth) {
+    var goal = target * Math.pow(1 + growth / 100, months / 12);
+    var grown = principal * Math.pow(1 + monthlyRate, months);
+    var gap = goal - grown;
+    if (gap <= 0) return 0;
+    if (monthlyRate <= 0) return gap / months;
+    var factor = (Math.pow(1 + monthlyRate, months) - 1) / monthlyRate;
+    return gap / factor;
+  }
+
+  /* ---------- 渲染：目标存钱 ---------- */
+
+  function renderGoal(paintInputs) {
+    if (paintInputs) {
+      el.target.value = state.target;
+      el.have.value = state.have;
+      el.monthly.value = state.monthly;
+      el.months.value = state.months;
+      el.rate.value = state.rate;
+    }
+
+    el.rowMonthly.hidden = state.mode !== 'time';
+    el.rowMonths.hidden = state.mode !== 'monthly';
+
+    var mb = el.modeChips.querySelectorAll('[data-mode]');
+    for (var i = 0; i < mb.length; i++) {
+      mb[i].setAttribute('aria-pressed', String(mb[i].getAttribute('data-mode') === state.mode));
+    }
+    var gb = el.growthChips.querySelectorAll('[data-growth]');
+    for (var j = 0; j < gb.length; j++) {
+      gb[j].setAttribute('aria-pressed', String(parseFloat(gb[j].getAttribute('data-growth')) === state.growth));
+    }
+
+    var i = state.rate / 100 / 12;
+    var gapNow = Math.max(0, state.target - state.have);
+    var pct = state.target > 0 ? Math.min(100, state.have / state.target * 100) : 0;
+
+    el.goalTotal.textContent = wan(state.target);
+    el.progressBar.style.width = pct.toFixed(1) + '%';
+    el.progressLeft.textContent = '已存 ' + wan(state.have);
+    el.progressRight.textContent = '目标 ' + wan(state.target) +
+      (state.growth > 0 ? '（现价）' : '');
+
+    if (state.mode === 'time') {
+      var n = monthsToReach(state.have, state.monthly, state.target, i, state.growth);
+      el.resultLabel.textContent = '还需要';
+      el.resultUnit.textContent = '个月';
+
+      if (n === null) {
+        el.resultValue.textContent = '—';
+        el.goalStatus.textContent = '难以达成';
+        el.resultFormula.textContent = '每月存 ' + money(state.monthly) + ' 元，年化 ' + state.rate + '%';
+        el.resultNote.innerHTML = '按当前每月存入，<b>追不上目标上涨</b>。要么提高月存，要么把目标往下调。';
+        el.mInvest.textContent = '—';
+        el.mProfit.textContent = '—';
+        el.mTarget.textContent = wan(state.target);
+        return;
+      }
+
+      if (n === 0) {
+        el.resultValue.textContent = '0';
+        el.goalStatus.textContent = '已达成';
+        el.resultFormula.textContent = '已存 ' + wan(state.have) + ' ≥ 目标 ' + wan(state.target);
+        el.resultNote.innerHTML = '现在的钱已经够，不用再存。可以先把这笔钱挪到<b>随时能取</b>的地方。';
+        el.mInvest.textContent = wan(state.have);
+        el.mProfit.textContent = '0 元';
+        el.mTarget.textContent = wan(state.target);
+        return;
+      }
+
+      var totalInvest = state.monthly * n;
+      var goalAtN = state.target * Math.pow(1 + state.growth / 100, n / 12);
+      var assetN = assetAt(state.have, state.monthly, i, n);
+      var profit = assetN - state.have - totalInvest;
+
+      var due = new Date();
+      due.setMonth(due.getMonth() + n);
+      el.resultValue.textContent = n;
+      el.goalStatus.textContent = due.getFullYear() + ' 年 ' + (due.getMonth() + 1) + ' 月';
+      el.resultFormula.textContent = '月存 ' + money(state.monthly) + ' × ' + n + ' 个月 + 起点 ' + wan(state.have);
+      var savedMonths = state.monthly > 0 ? profit / state.monthly : 0;
+      el.resultNote.innerHTML = (state.growth > 0
+        ? '目标按每年 <b>' + state.growth + '%</b> 涨，届时需要 <b>' + wan(goalAtN) + '</b>；'
+        : '') +
+        (profit > 0
+          ? '收益相当于<b>少存 ' + (Math.round(savedMonths * 10) / 10) + ' 个月</b>'
+          : '这段时间几乎没有收益贡献');
+
+      el.mInvest.textContent = wan(totalInvest + state.have);
+      el.mProfit.textContent = wan(Math.max(0, profit));
+      el.mTarget.textContent = wan(goalAtN);
+
+      el.goalHint.innerHTML = '月存金额每月投进去、当月起按 <b>' + state.rate + '%</b> 年化滚，' +
+        '所以同样的目标，<b>早开始</b>比多存更省力。目标一旦涨价，达成时间会被拉长，' +
+        '这就是装修、婚礼预算总超支的原因。';
+      return;
+    }
+
+    var need = monthlyNeeded(state.have, state.target, i, state.months, state.growth);
+    el.resultLabel.textContent = '每月要存';
+    el.resultUnit.textContent = '元';
+
+    if (need <= 0) {
+      el.resultValue.textContent = '0';
+      el.goalStatus.textContent = '已达成';
+      el.resultFormula.textContent = '现有资金在 ' + state.months + ' 个月后足够覆盖目标';
+      el.resultNote.innerHTML = '不用再存。如果这笔钱短期要用，别放在波动大的地方。';
+      el.mInvest.textContent = wan(state.have);
+      el.mProfit.textContent = '0 元';
+      el.mTarget.textContent = wan(state.target * Math.pow(1 + state.growth / 100, state.months / 12));
+      return;
+    }
+
+    var goalM = state.target * Math.pow(1 + state.growth / 100, state.months / 12);
+    el.resultValue.textContent = money(need);
+    el.goalStatus.textContent = state.months + ' 个月';
+    el.resultFormula.textContent = '目标 ' + wan(goalM) + ' ÷ ' + state.months + ' 个月，已扣掉复利';
+    el.resultNote.innerHTML = '总共要投 <b>' + wan(need * state.months + state.have) + '</b>，' +
+      '其中起点 <b>' + wan(state.have) + '</b>';
+
+    el.mInvest.textContent = wan(need * state.months + state.have);
+    el.mProfit.textContent = wan(Math.max(0, goalM - need * state.months - state.have));
+    el.mTarget.textContent = wan(goalM);
+
+    el.goalHint.innerHTML = '把目标拆成 <b>' + state.months + ' 个月</b>，' +
+      '再按 <b>' + state.rate + '%</b> 年化抵掉一部分复利，就是每月需要投的数。' +
+      '实际执行时建议往上取整，给波动留点余量。';
+  }
+
+  /* ---------- 渲染：应急金 ---------- */
+
+  function renderEmergency(paintInputs) {
+    if (paintInputs) {
+      el.expense.value = state.expense;
+      el.emergency.value = state.emergency;
+    }
+
+    var cb = el.coverChips.querySelectorAll('[data-cover]');
+    for (var i = 0; i < cb.length; i++) {
+      cb[i].setAttribute('aria-pressed', String(parseInt(cb[i].getAttribute('data-cover'), 10) === state.cover));
+    }
+
+    var target = state.expense * state.cover;
+    var months = state.expense > 0 ? state.emergency / state.expense : 0;
+    var pct = target > 0 ? Math.min(100, state.emergency / target * 100) : 0;
+    var gap = Math.max(0, target - state.emergency);
+
+    el.coverLabel.textContent = state.cover + ' 个月';
+    el.emTarget.textContent = money(target);
+    el.emFormula.textContent = money(state.expense) + ' × ' + state.cover + ' 个月';
+    el.emBar.style.width = pct.toFixed(1) + '%';
+    el.emLeft.textContent = '已存 ' + money(state.emergency) + ' 元';
+    el.emRight.textContent = '目标 ' + money(target) + ' 元';
+
+    if (gap <= 0) {
+      el.emStatus.textContent = '已达标';
+      el.emNote.innerHTML = '现有应急金能覆盖 <b>' + months.toFixed(1) +
+        ' 个月</b>的正常支出，超过 ' + state.cover + ' 个月的要求。';
+    } else {
+      el.emStatus.textContent = '还差 ' + wan(gap);
+      el.emNote.innerHTML = '现在能覆盖 <b>' + months.toFixed(1) +
+        ' 个月</b>，离 ' + state.cover + ' 个月还差 <b>' + wan(gap) + '</b>。';
+    }
+
+    el.emHint.innerHTML = '常见建议是 <b>3–6 个月</b>。收入越不稳定、行业周期越长、' +
+      '家里只有一份收入，越该往 <b>6–12 个月</b>靠。这笔钱的目标是随时能取，不是收益，' +
+      '所以别放进需要锁几年的地方。';
+  }
+
+  /* ---------- tab ---------- */
+
+  function setTab(tab, persist) {
+    currentTab = tab === 'emergency' ? 'emergency' : 'goal';
+    var isGoal = currentTab === 'goal';
+    el.panelGoal.hidden = !isGoal;
+    el.panelEmergency.hidden = isGoal;
+    el.tabGoal.setAttribute('aria-selected', String(isGoal));
+    el.tabEmergency.setAttribute('aria-selected', String(!isGoal));
+    el.tabGoal.tabIndex = isGoal ? 0 : -1;
+    el.tabEmergency.tabIndex = isGoal ? -1 : 0;
+    if (persist !== false) save();
+  }
+
+  /* ---------- 持久化 ---------- */
+
+  function save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({
+        tab: currentTab,
+        mode: state.mode,
+        target: state.target,
+        have: state.have,
+        monthly: state.monthly,
+        rate: state.rate,
+        growth: state.growth,
+        months: state.months,
+        expense: state.expense,
+        cover: state.cover,
+        emergency: state.emergency
+      }));
+    } catch (e) {}
+  }
+
+  function restore() {
+    var saved = null;
+    try {
+      saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+    } catch (e) {}
+
+    var next = {
+      mode: DEFAULTS.mode,
+      target: DEFAULTS.target,
+      have: DEFAULTS.have,
+      monthly: DEFAULTS.monthly,
+      rate: DEFAULTS.rate,
+      growth: DEFAULTS.growth,
+      months: DEFAULTS.months,
+      expense: DEFAULTS.expense,
+      cover: DEFAULTS.cover,
+      emergency: DEFAULTS.emergency
+    };
+
+    if (saved && typeof saved === 'object') {
+      if (saved.mode === 'time' || saved.mode === 'monthly') next.mode = saved.mode;
+      ['target', 'have', 'monthly', 'rate', 'months', 'expense', 'emergency'].forEach(function (k) {
+        var v = parseFloat(saved[k]);
+        if (isFinite(v)) next[k] = clamp(v, LIMITS[k].min, LIMITS[k].max);
+      });
+      var g = parseFloat(saved.growth);
+      if (g === 0 || g === 2 || g === 3 || g === 5) next.growth = g;
+      var c = parseInt(saved.cover, 10);
+      if (c === 3 || c === 6 || c === 12) next.cover = c;
+      if (saved.tab === 'goal' || saved.tab === 'emergency') currentTab = saved.tab;
+    }
+
+    state = next;
+  }
+
+  /* ---------- 事件 ---------- */
+
+  el.tabs.addEventListener('click', function (event) {
+    var btn = event.target.closest('[data-tab]');
+    if (!btn) return;
+    setTab(btn.getAttribute('data-tab'));
+  });
+
+  el.tabs.addEventListener('keydown', function (event) {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    var next = currentTab === 'goal' ? 'emergency' : 'goal';
+    setTab(next);
+    (next === 'goal' ? el.tabGoal : el.tabEmergency).focus();
+  });
+
+  el.modeChips.addEventListener('click', function (event) {
+    var btn = event.target.closest('[data-mode]');
+    if (!btn) return;
+    state.mode = btn.getAttribute('data-mode');
+    renderGoal(true);
+    save();
+  });
+
+  el.growthChips.addEventListener('click', function (event) {
+    var btn = event.target.closest('[data-growth]');
+    if (!btn) return;
+    state.growth = parseFloat(btn.getAttribute('data-growth'));
+    renderGoal(true);
+    save();
+  });
+
+  el.coverChips.addEventListener('click', function (event) {
+    var btn = event.target.closest('[data-cover]');
+    if (!btn) return;
+    state.cover = parseInt(btn.getAttribute('data-cover'), 10);
+    renderEmergency(true);
+    save();
+  });
+
+  function bindInput(key, input, digits, painter) {
+    input.addEventListener('input', function () {
+      var v = parseFloat(input.value);
+      if (!isFinite(v)) return;
+      state[key] = digits === 0 ? Math.round(v) : v;
+      painter(false);
+      save();
+    });
+    input.addEventListener('blur', function () {
+      var v = parseFloat(input.value);
+      if (!isFinite(v)) v = DEFAULTS[key];
+      v = clamp(v, LIMITS[key].min, LIMITS[key].max);
+      state[key] = digits === 0 ? Math.round(v) : v;
+      painter(true);
+      save();
+    });
+  }
+
+  function stepOf(key) {
+    var v = state[key];
+    if (key === 'target' || key === 'have' || key === 'emergency') {
+      if (v >= 1000000) return 100000;
+      if (v >= 100000) return 10000;
+      if (v >= 10000) return 5000;
+      return 1000;
+    }
+    if (key === 'monthly' || key === 'expense') {
+      if (v >= 50000) return 5000;
+      if (v >= 10000) return 1000;
+      return 500;
+    }
+    if (key === 'rate') return 0.5;
+    if (key === 'months') return 1;
+    return 1;
+  }
+
+  document.querySelectorAll('.step-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var key = btn.getAttribute('data-step-target');
+      var dir = parseInt(btn.getAttribute('data-step'), 10);
+      if (!key || !dir || !LIMITS[key]) return;
+
+      var next = state[key] + dir * stepOf(key);
+      next = clamp(next, LIMITS[key].min, LIMITS[key].max);
+      if (key === 'rate') next = Math.round(next * 10) / 10;
+      else next = Math.round(next);
+      state[key] = next;
+      renderGoal(true);
+      renderEmergency(true);
+      save();
+    });
+  });
+
+  el.reset.addEventListener('click', function () {
+    state = {
+      mode: DEFAULTS.mode,
+      target: DEFAULTS.target,
+      have: DEFAULTS.have,
+      monthly: DEFAULTS.monthly,
+      rate: DEFAULTS.rate,
+      growth: DEFAULTS.growth,
+      months: DEFAULTS.months,
+      expense: DEFAULTS.expense,
+      cover: DEFAULTS.cover,
+      emergency: DEFAULTS.emergency
+    };
+    setTab('goal', false);
+    renderGoal(true);
+    renderEmergency(true);
+    try { localStorage.removeItem(KEY); } catch (e) {}
+  });
+
+  bindInput('target', el.target, 0, renderGoal);
+  bindInput('have', el.have, 0, renderGoal);
+  bindInput('monthly', el.monthly, 0, renderGoal);
+  bindInput('months', el.months, 0, renderGoal);
+  bindInput('rate', el.rate, 1, renderGoal);
+  bindInput('expense', el.expense, 0, renderEmergency);
+  bindInput('emergency', el.emergency, 0, renderEmergency);
+
+  restore();
+  setTab(currentTab, false);
+  renderGoal(true);
+  renderEmergency(true);
+})();
+</script>
+</body>
+</html>

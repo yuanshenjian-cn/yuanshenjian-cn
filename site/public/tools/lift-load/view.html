@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>力量训练配重</title>
+<meta name="description" content="用当前重量和次数估算 1RM，换算各强度区间的训练配重与组次建议。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M6 16h20M9 11v10M23 11v10M5 13v6M27 13v6' fill='none' stroke='%230e8496' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+  <script>
+    /* 主题：与站点开关共用 theme-preference（light / dark / system），未设置时跟随系统 */
+    (function () {
+      var KEY = "theme-preference";
+      function isDark() {
+        var stored = null;
+        try { stored = localStorage.getItem(KEY); } catch (e) {}
+        if (stored === "dark") return true;
+        if (stored === "light") return false;
+        try {
+          return window.matchMedia("(prefers-color-scheme: dark)").matches;
+        } catch (e) {
+          return false;
+        }
+      }
+      function apply() {
+        document.documentElement.classList.toggle("dark", isDark());
+      }
+      apply();
+      window.addEventListener("storage", function (event) {
+        if (event.key === KEY) apply();
+      });
+      try {
+        window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", apply);
+      } catch (e) {}
+    })();
+  </script>
+<style>
+  :root {
+    color-scheme: light;
+    --page-bg: #f4f5f7;
+    --surface: #ffffff;
+    --surface-2: #f1f2f4;
+    --border: #e3e5e9;
+    --border-soft: #eef0f2;
+    --ink: #1c2026;
+    --muted: #68707b;
+    --accent: #0e8496;
+    --accent-ink: #0a6b79;
+    --up: #c2544a;
+    --up-ink: #a5443b;
+    --down: #12936f;
+    --down-ink: #0c7757;
+    --warn: #b57d20;
+    --warn-ink: #94661a;
+    --shadow: 0 20px 48px -34px rgba(17, 24, 39, .45);
+  }
+  .dark {
+    color-scheme: dark;
+    --page-bg: #101114;
+    --surface: #191b1f;
+    --surface-2: #22252a;
+    --border: #2d3137;
+    --border-soft: #24272c;
+    --ink: #eceef2;
+    --muted: #9aa1ac;
+    --accent: #43c6db;
+    --accent-ink: #7ddcec;
+    --up: #e88f86;
+    --up-ink: #f2ada6;
+    --down: #4cc79b;
+    --down-ink: #7fe0bc;
+    --warn: #e0ae62;
+    --warn-ink: #eec48c;
+    --shadow: 0 24px 58px -32px rgba(0, 0, 0, .9);
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+
+  body {
+    margin: 0;
+    padding: clamp(12px, 2vh, 20px) 20px 40px;
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    background: var(--page-bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+      "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  .page { width: 100%; max-width: 500px; }
+
+  .head { margin-bottom: 12px; text-align: center; }
+  .title {
+    margin: 0;
+    font-size: 20px;
+    line-height: 28px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .subtitle {
+    margin: 2px 0 0;
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--muted);
+  }
+
+  button {
+    font: inherit;
+    color: inherit;
+    transition: background-color .15s ease, color .15s ease,
+      border-color .15s ease;
+  }
+  button:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--accent) 60%, transparent);
+    outline-offset: 2px;
+  }
+
+  .card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: 16px 18px 18px;
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .card + .card { margin-top: 12px; }
+  @keyframes cardIn {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: none; }
+  }
+  .card:not([hidden]) { animation: cardIn .18s ease-out both; }
+  @media (prefers-reduced-motion: reduce) {
+    .card:not([hidden]) { animation: none; }
+  }
+  .card::before {
+    content: "";
+    position: absolute;
+    top: -120px;
+    left: 50%;
+    width: 280px;
+    height: 220px;
+    background: radial-gradient(circle,
+      color-mix(in srgb, var(--accent) 11%, transparent) 0%, transparent 68%);
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+  .card > * { position: relative; }
+
+  .card-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .card-title {
+    font-size: 13px;
+    line-height: 20px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .card-total {
+    margin-left: auto;
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .fields {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    height: 46px;
+    padding: 0 14px;
+    border: 1px solid transparent;
+    border-radius: 14px;
+    background: var(--surface-2);
+    cursor: text;
+    transition: border-color .15s ease;
+  }
+  .row:focus-within {
+    border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  }
+  .row-label {
+    flex: none;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .row-value {
+    display: flex;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: 4px;
+    min-width: 0;
+  }
+  .num {
+    display: inline-block;
+    width: 4.8em;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    outline: none;
+  }
+  .num.is-narrow { width: 3.4em; }
+  .num::placeholder {
+    color: color-mix(in srgb, var(--muted) 70%, transparent);
+    font-size: 13px;
+    font-weight: 400;
+  }
+  .num::selection { background: color-mix(in srgb, var(--accent) 28%, transparent); }
+  .unit {
+    flex: none;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type="number"] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+
+  .stepper {
+    display: inline-flex;
+    align-items: stretch;
+    flex: none;
+    height: 32px;
+    margin-left: auto;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    overflow: hidden;
+    transition: border-color .15s ease, box-shadow .15s ease;
+  }
+  .stepper:has(:focus-visible) {
+    border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent);
+  }
+  .stepper .row-value {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 0 5px;
+    border-left: 1px solid var(--border-soft);
+    border-right: 1px solid var(--border-soft);
+  }
+  .step-btn {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 28px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: color-mix(in srgb, var(--ink) 62%, var(--muted));
+    font-size: 17px;
+    font-weight: 400;
+    line-height: 1;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    transition: background-color .12s ease, color .12s ease;
+  }
+  .step-btn:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--accent) 9%, transparent);
+    color: var(--accent);
+  }
+  .step-btn:active:not(:disabled) {
+    background: color-mix(in srgb, var(--accent) 18%, transparent);
+    color: var(--accent);
+  }
+  .step-btn:disabled {
+    color: color-mix(in srgb, var(--muted) 30%, transparent);
+    cursor: default;
+  }
+  .step-btn:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+    outline-offset: -3px;
+    border-radius: 8px;
+  }
+
+  .chips {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    margin-top: 8px;
+    padding: 3px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--surface-2);
+  }
+  .chip {
+    flex: 1;
+    min-width: 0;
+    height: 30px;
+    padding: 0 2px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12.5px;
+    line-height: 20px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .chip:hover:not([aria-pressed="true"]) {
+    background: color-mix(in srgb, var(--ink) 5%, transparent);
+    color: var(--ink);
+  }
+  .chip[aria-pressed="true"] {
+    border-color: color-mix(in srgb, var(--accent) 28%, transparent);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .chips-caption {
+    margin: 12px 2px 0;
+    font-size: 11.5px;
+    line-height: 17px;
+    color: var(--muted);
+  }
+  .chips-caption b {
+    font-weight: 500;
+    color: color-mix(in srgb, var(--ink) 82%, var(--muted));
+  }
+
+  .result { text-align: center; margin-top: 16px; }
+  .result-label {
+    margin: 0;
+    font-size: 12px;
+    line-height: 18px;
+    letter-spacing: .04em;
+    color: var(--muted);
+  }
+  .result-value {
+    margin: 2px 0 0;
+    font-size: clamp(32px, 9.5vw, 40px);
+    line-height: 1.14;
+    font-weight: 500;
+    letter-spacing: -.02em;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+  .result-value .u {
+    margin-left: 3px;
+    font-size: .40em;
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--muted);
+  }
+  .result-formula {
+    margin: 5px 0 0;
+    font-size: 11px;
+    line-height: 16px;
+    font-variant-numeric: tabular-nums;
+    color: color-mix(in srgb, var(--muted) 82%, transparent);
+  }
+  .result-note {
+    margin: 7px 0 0;
+    padding-top: 9px;
+    border-top: 1px solid var(--border-soft);
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--muted);
+  }
+  .result-note b {
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  .load-table {
+    margin-top: 12px;
+    border: 1px solid var(--border-soft);
+    border-radius: 13px;
+    overflow: hidden;
+  }
+  .load-row {
+    display: grid;
+    grid-template-columns: 52px 1fr 1fr;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 13px;
+    border-bottom: 1px solid var(--border-soft);
+    font-variant-numeric: tabular-nums;
+  }
+  .load-row:last-child { border-bottom: 0; }
+  .load-row.is-on {
+    background: color-mix(in srgb, var(--accent) 8%, transparent);
+  }
+  .load-pct {
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .load-row.is-on .load-pct {
+    color: var(--accent-ink);
+    font-weight: 500;
+  }
+  .load-kg {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .load-reps {
+    font-size: 12px;
+    color: var(--muted);
+    text-align: right;
+  }
+  .load-head {
+    display: grid;
+    grid-template-columns: 52px 1fr 1fr;
+    gap: 8px;
+    padding: 7px 13px;
+    background: var(--surface-2);
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .load-head span:last-child { text-align: right; }
+
+  .hint {
+    margin: 13px 0 0;
+    padding-top: 11px;
+    border-top: 1px dashed var(--border);
+    font-size: 11.5px;
+    line-height: 17.5px;
+    color: var(--muted);
+  }
+  .hint b {
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  .warn-line {
+    display: flex;
+    gap: 6px;
+    margin-top: 10px;
+    padding: 9px 12px;
+    border-radius: 11px;
+    background: color-mix(in srgb, var(--warn) 10%, transparent);
+    font-size: 11.5px;
+    line-height: 17px;
+    color: var(--warn-ink);
+  }
+
+  .reset-row {
+    display: flex;
+    justify-content: center;
+    margin-top: 14px;
+  }
+  .reset-button {
+    height: 32px;
+    padding: 0 15px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: transparent;
+    font-size: 12px;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .reset-button:hover {
+    border-color: color-mix(in srgb, var(--accent) 38%, transparent);
+    color: var(--ink);
+  }
+
+  .foot {
+    margin: 14px 6px 0;
+    font-size: 10.5px;
+    line-height: 16px;
+    color: color-mix(in srgb, var(--muted) 88%, transparent);
+    text-align: center;
+  }
+  .foot p { margin: 0; }
+  .foot p + p { margin-top: 4px; }
+
+  @media (max-width: 420px) {
+    body { padding-left: 12px; padding-right: 12px; }
+    .card { padding: 14px 14px 16px; border-radius: 18px; }
+    .chip { font-size: 11.5px; }
+    .load-row { grid-template-columns: 46px 1fr 1fr; padding: 9px 11px; }
+    .load-head { grid-template-columns: 46px 1fr 1fr; padding: 7px 11px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="head">
+    <h1 class="title">力量训练配重</h1>
+    <p class="subtitle">这个重量做几次，对应极限是多少</p>
+  </header>
+
+  <section class="card" aria-label="训练数据">
+    <div class="card-head">
+      <span class="card-title">训练数据</span>
+      <span class="card-total" id="head-lift">深蹲</span>
+    </div>
+
+    <div class="chips" id="lift-chips" role="group" aria-label="动作">
+      <button type="button" class="chip" data-lift="squat" aria-pressed="true">深蹲</button>
+      <button type="button" class="chip" data-lift="deadlift" aria-pressed="false">硬拉</button>
+      <button type="button" class="chip" data-lift="bench" aria-pressed="false">卧推</button>
+      <button type="button" class="chip" data-lift="ohp" aria-pressed="false">肩推</button>
+      <button type="button" class="chip" data-lift="row" aria-pressed="false">划船</button>
+      <button type="button" class="chip" data-lift="curl" aria-pressed="false">弯举</button>
+      <button type="button" class="chip" data-lift="pulldown" aria-pressed="false">下拉</button>
+    </div>
+
+    <div class="fields">
+      <div class="row">
+        <label class="row-label" for="weight">当前重量</label>
+        <div class="stepper">
+          <button type="button" class="step-btn" data-step-target="weight" data-step="-1" aria-label="重量减少">−</button>
+          <span class="row-value">
+            <input id="weight" class="num" type="number" inputmode="decimal" min="1" max="500" step="2.5" value="60" aria-label="当前重量，单位公斤">
+            <span class="unit">kg</span>
+          </span>
+          <button type="button" class="step-btn" data-step-target="weight" data-step="1" aria-label="重量增加">+</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <label class="row-label" for="reps">完成次数</label>
+        <div class="stepper">
+          <button type="button" class="step-btn" data-step-target="reps" data-step="-1" aria-label="次数减少">−</button>
+          <span class="row-value">
+            <input id="reps" class="num is-narrow" type="number" inputmode="numeric" min="1" max="20" step="1" value="10" aria-label="完成次数">
+            <span class="unit">次</span>
+          </span>
+          <button type="button" class="step-btn" data-step-target="reps" data-step="1" aria-label="次数增加">+</button>
+        </div>
+      </div>
+    </div>
+
+    <p class="chips-caption"><b>训练目标</b>　决定该在哪个强度区间练</p>
+    <div class="chips" id="goal-chips" role="group" aria-label="训练目标">
+      <button type="button" class="chip" data-goal="strength" aria-pressed="false">力量</button>
+      <button type="button" class="chip" data-goal="hypertrophy" aria-pressed="true">增肌</button>
+      <button type="button" class="chip" data-goal="endurance" aria-pressed="false">耐力</button>
+    </div>
+
+    <div class="warn-line" id="rep-warn" hidden>
+      <span>次数超过 12，公式误差会明显放大，只当量级参考。</span>
+    </div>
+  </section>
+
+  <section class="card" aria-label="估算结果">
+    <div class="card-head">
+      <span class="card-title">估算 1RM</span>
+      <span class="card-total" id="goal-label">增肌 70–80%</span>
+    </div>
+
+    <div class="result">
+      <p class="result-label">你的<span id="lift-name">深蹲</span>单次极限约</p>
+      <p class="result-value"><span id="one-rm">—</span><span class="u">kg</span></p>
+      <p class="result-formula" id="formula">—</p>
+      <p class="result-note" id="note">—</p>
+    </div>
+
+    <div class="load-table">
+      <div class="load-head">
+        <span>强度</span>
+        <span>配重</span>
+        <span>可完成</span>
+      </div>
+      <div id="load-body"></div>
+    </div>
+
+    <p class="hint">
+      <b>Epley</b>：1RM = 重量 × (1 + 次数 ÷ 30)　<b>Brzycki</b>：1RM = 重量 × 36 ÷ (37 − 次数)。
+      两个公式都只在 <b>10 次以内</b>比较可靠，次数越多，估算越容易高估。
+    </p>
+  </section>
+
+  <div class="reset-row">
+    <button type="button" class="reset-button" id="reset">恢复默认</button>
+  </div>
+
+  <footer class="foot">
+    <p>估算值不替代教练评估。新手不建议真去测 1RM，用公式估个量级就够。</p>
+    <p>不同动作的 1RM 不能互相换算，换动作请重新填重量与次数。</p>
+  </footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var KEY = 'ysj-lift-load-v1';
+  var DEFAULTS = { lift: 'squat', weight: 60, reps: 10, goal: 'hypertrophy' };
+  var LIMITS = {
+    weight: { min: 1, max: 500 },
+    reps: { min: 1, max: 20 }
+  };
+
+  var LIFTS = {
+    squat: '深蹲',
+    deadlift: '硬拉',
+    bench: '卧推',
+    ohp: '肩推',
+    row: '划船',
+    curl: '弯举',
+    pulldown: '下拉'
+  };
+
+  var GOALS = {
+    strength: { label: '力量', range: [85, 90], reps: '4–6 次', rest: '3–5 分钟' },
+    hypertrophy: { label: '增肌', range: [70, 80], reps: '8–12 次', rest: '60–90 秒' },
+    endurance: { label: '耐力', range: [60, 65], reps: '15–20 次', rest: '45 秒内' }
+  };
+
+  var PERCENTS = [
+    { pct: 95, reps: '1–2' },
+    { pct: 90, reps: '3–4' },
+    { pct: 85, reps: '5–6' },
+    { pct: 80, reps: '7–8' },
+    { pct: 75, reps: '9–10' },
+    { pct: 70, reps: '11–12' },
+    { pct: 65, reps: '13–15' },
+    { pct: 60, reps: '16–20' }
+  ];
+
+  var state = null;
+
+  function byId(id) { return document.getElementById(id); }
+
+  var el = {
+    liftChips: byId('lift-chips'),
+    goalChips: byId('goal-chips'),
+    weight: byId('weight'),
+    reps: byId('reps'),
+    headLift: byId('head-lift'),
+    liftName: byId('lift-name'),
+    goalLabel: byId('goal-label'),
+    oneRm: byId('one-rm'),
+    formula: byId('formula'),
+    note: byId('note'),
+    loadBody: byId('load-body'),
+    repWarn: byId('rep-warn'),
+    reset: byId('reset')
+  };
+
+  /* ---------- 计算 ---------- */
+
+  function epley(weight, reps) {
+    return weight * (1 + reps / 30);
+  }
+
+  function brzycki(weight, reps) {
+    if (reps >= 37) return weight;
+    return weight * 36 / (37 - reps);
+  }
+
+  function roundLoad(kg) {
+    return Math.round(kg * 2) / 2;
+  }
+
+  function loadText(kg) {
+    var v = roundLoad(kg);
+    return v % 1 === 0 ? String(v) : v.toFixed(1);
+  }
+
+  function compute() {
+    var w = state.weight;
+    var r = state.reps;
+    var e = epley(w, r);
+    var b = brzycki(w, r);
+    var base = e;
+    return { epley: e, brzycki: b, oneRm: base };
+  }
+
+  /* ---------- 渲染 ---------- */
+
+  function paintChips() {
+    var lb = el.liftChips.querySelectorAll('[data-lift]');
+    for (var i = 0; i < lb.length; i++) {
+      lb[i].setAttribute('aria-pressed', String(lb[i].getAttribute('data-lift') === state.lift));
+    }
+    var gb = el.goalChips.querySelectorAll('[data-goal]');
+    for (var j = 0; j < gb.length; j++) {
+      gb[j].setAttribute('aria-pressed', String(gb[j].getAttribute('data-goal') === state.goal));
+    }
+  }
+
+  function renderTable(oneRm) {
+    var goal = GOALS[state.goal];
+    var rows = [];
+    for (var i = 0; i < PERCENTS.length; i++) {
+      var item = PERCENTS[i];
+      var on = item.pct >= goal.range[0] && item.pct <= goal.range[1];
+      rows.push(
+        '<div class="load-row' + (on ? ' is-on' : '') + '">' +
+          '<span class="load-pct">' + item.pct + '%</span>' +
+          '<span class="load-kg">' + loadText(oneRm * item.pct / 100) + ' kg</span>' +
+          '<span class="load-reps">' + item.reps + '</span>' +
+        '</div>'
+      );
+    }
+    el.loadBody.innerHTML = rows.join('');
+  }
+
+  function render(paintInputs) {
+    var r = compute();
+    var goal = GOALS[state.goal];
+    var name = LIFTS[state.lift];
+
+    if (paintInputs) {
+      el.weight.value = state.weight;
+      el.reps.value = state.reps;
+    }
+    el.headLift.textContent = name;
+    el.liftName.textContent = name;
+    el.goalLabel.textContent = goal.label + ' ' + goal.range[0] + '–' + goal.range[1] + '%';
+    el.oneRm.textContent = Math.round(r.oneRm);
+
+    el.formula.textContent = 'Epley ' + r.epley.toFixed(1) + ' kg · Brzycki ' +
+      r.brzycki.toFixed(1) + ' kg';
+
+    var lo = roundLoad(r.oneRm * goal.range[0] / 100);
+    var hi = roundLoad(r.oneRm * goal.range[1] / 100);
+    el.note.innerHTML = goal.label + '：挂 <b>' + loadText(lo) + '–' + loadText(hi) +
+      ' kg</b>，每组 ' + goal.reps + '，组间休 ' + goal.rest;
+
+    el.repWarn.hidden = state.reps <= 12;
+    paintChips();
+    renderTable(r.oneRm);
+  }
+
+  /* ---------- 持久化 ---------- */
+
+  function save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({
+        lift: state.lift,
+        weight: state.weight,
+        reps: state.reps,
+        goal: state.goal
+      }));
+    } catch (e) {}
+  }
+
+  function restore() {
+    var saved = null;
+    try {
+      saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+    } catch (e) {}
+
+    var next = {
+      lift: DEFAULTS.lift,
+      weight: DEFAULTS.weight,
+      reps: DEFAULTS.reps,
+      goal: DEFAULTS.goal
+    };
+
+    if (saved && typeof saved === 'object') {
+      if (typeof saved.lift === 'string' && LIFTS[saved.lift]) next.lift = saved.lift;
+      if (typeof saved.goal === 'string' && GOALS[saved.goal]) next.goal = saved.goal;
+      var w = parseFloat(saved.weight);
+      if (isFinite(w)) next.weight = Math.min(LIMITS.weight.max, Math.max(LIMITS.weight.min, w));
+      var r = parseInt(saved.reps, 10);
+      if (isFinite(r)) next.reps = Math.min(LIMITS.reps.max, Math.max(LIMITS.reps.min, r));
+    }
+
+    state = next;
+  }
+
+  /* ---------- 事件 ---------- */
+
+  el.liftChips.addEventListener('click', function (event) {
+    var btn = event.target.closest('[data-lift]');
+    if (!btn) return;
+    var v = btn.getAttribute('data-lift');
+    if (!LIFTS[v]) return;
+    state.lift = v;
+    render(true);
+    save();
+  });
+
+  el.goalChips.addEventListener('click', function (event) {
+    var btn = event.target.closest('[data-goal]');
+    if (!btn) return;
+    var v = btn.getAttribute('data-goal');
+    if (!GOALS[v]) return;
+    state.goal = v;
+    render(true);
+    save();
+  });
+
+  function bindInput(key, input, digits) {
+    input.addEventListener('input', function () {
+      var v = parseFloat(input.value);
+      if (!isFinite(v)) return;
+      state[key] = digits === undefined ? v : Math.round(v);
+      render(false);
+      save();
+    });
+    input.addEventListener('blur', function () {
+      var v = parseFloat(input.value);
+      if (!isFinite(v)) v = DEFAULTS[key];
+      v = Math.min(LIMITS[key].max, Math.max(LIMITS[key].min, v));
+      state[key] = digits === undefined ? v : Math.round(v);
+      render(true);
+      save();
+    });
+  }
+
+  function stepOf(key) {
+    if (key === 'reps') return 1;
+    var w = state.weight;
+    if (w >= 100) return 5;
+    if (w >= 40) return 2.5;
+    return 1;
+  }
+
+  document.querySelectorAll('.step-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var key = btn.getAttribute('data-step-target');
+      var dir = parseInt(btn.getAttribute('data-step'), 10);
+      if (!key || !dir || !LIMITS[key]) return;
+
+      var next = state[key] + dir * stepOf(key);
+      next = Math.min(LIMITS[key].max, Math.max(LIMITS[key].min, next));
+      if (key === 'reps') next = Math.round(next);
+      else next = Math.round(next * 2) / 2;
+      state[key] = next;
+      render(true);
+      save();
+    });
+  });
+
+  el.reset.addEventListener('click', function () {
+    state = {
+      lift: DEFAULTS.lift,
+      weight: DEFAULTS.weight,
+      reps: DEFAULTS.reps,
+      goal: DEFAULTS.goal
+    };
+    render(true);
+    try { localStorage.removeItem(KEY); } catch (e) {}
+  });
+
+  bindInput('weight', el.weight);
+  bindInput('reps', el.reps, 0);
+
+  restore();
+  render(true);
+})();
+</script>
+</body>
+</html>

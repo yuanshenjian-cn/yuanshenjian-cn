@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>睡眠与咖啡因</title>
+<meta name="description" content="按 90 分钟睡眠周期倒推入睡时间，按半衰期估算睡前还剩多少咖啡因。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M20 6a10 10 0 1 0 6 15A11 11 0 0 1 20 6z' fill='none' stroke='%230e8496' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <script>
+    /* 主题：与站点开关共用 theme-preference（light / dark / system），未设置时跟随系统 */
+    (function () {
+      var KEY = "theme-preference";
+      function isDark() {
+        var stored = null;
+        try { stored = localStorage.getItem(KEY); } catch (e) {}
+        if (stored === "dark") return true;
+        if (stored === "light") return false;
+        try {
+          return window.matchMedia("(prefers-color-scheme: dark)").matches;
+        } catch (e) {
+          return false;
+        }
+      }
+      function apply() {
+        document.documentElement.classList.toggle("dark", isDark());
+      }
+      apply();
+      window.addEventListener("storage", function (event) {
+        if (event.key === KEY) apply();
+      });
+      try {
+        window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", apply);
+      } catch (e) {}
+    })();
+  </script>
+<style>
+  :root {
+    color-scheme: light;
+    --page-bg: #f4f5f7;
+    --surface: #ffffff;
+    --surface-2: #f1f2f4;
+    --border: #e3e5e9;
+    --border-soft: #eef0f2;
+    --ink: #1c2026;
+    --muted: #68707b;
+    --accent: #0e8496;
+    --accent-ink: #0a6b79;
+    --up: #c2544a;
+    --up-ink: #a5443b;
+    --down: #12936f;
+    --down-ink: #0c7757;
+    --warn: #b57d20;
+    --warn-ink: #94661a;
+    --shadow: 0 20px 48px -34px rgba(17, 24, 39, .45);
+  }
+  .dark {
+    color-scheme: dark;
+    --page-bg: #101114;
+    --surface: #191b1f;
+    --surface-2: #22252a;
+    --border: #2d3137;
+    --border-soft: #24272c;
+    --ink: #eceef2;
+    --muted: #9aa1ac;
+    --accent: #43c6db;
+    --accent-ink: #7ddcec;
+    --up: #e88f86;
+    --up-ink: #f2ada6;
+    --down: #4cc79b;
+    --down-ink: #7fe0bc;
+    --warn: #e0ae62;
+    --warn-ink: #eec48c;
+    --shadow: 0 24px 58px -32px rgba(0, 0, 0, .9);
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+
+  body {
+    margin: 0;
+    padding: clamp(12px, 2vh, 20px) 20px 40px;
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    background: var(--page-bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+      "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  .page { width: 100%; max-width: 500px; }
+
+  .head { margin-bottom: 12px; text-align: center; }
+  .title {
+    margin: 0;
+    font-size: 20px;
+    line-height: 28px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .subtitle {
+    margin: 2px 0 0;
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--muted);
+  }
+
+  button {
+    font: inherit;
+    color: inherit;
+    transition: background-color .15s ease, color .15s ease,
+      border-color .15s ease;
+  }
+  button:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--accent) 60%, transparent);
+    outline-offset: 2px;
+  }
+
+  .tabs {
+    display: flex;
+    gap: 3px;
+    margin-bottom: 12px;
+    padding: 3px;
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    background: var(--surface-2);
+  }
+  .tabs button {
+    flex: 1;
+    min-width: 0;
+    height: 32px;
+    padding: 0 4px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 20px;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .tabs button:hover:not([aria-selected="true"]) {
+    background: color-mix(in srgb, var(--ink) 5%, transparent);
+    color: var(--ink);
+  }
+  .tabs button[aria-selected="true"] {
+    border-color: color-mix(in srgb, var(--accent) 28%, transparent);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  .card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: 16px 18px 18px;
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .card + .card { margin-top: 12px; }
+  @keyframes cardIn {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: none; }
+  }
+  .card:not([hidden]) { animation: cardIn .18s ease-out both; }
+  @media (prefers-reduced-motion: reduce) {
+    .card:not([hidden]) { animation: none; }
+  }
+  .card::before {
+    content: "";
+    position: absolute;
+    top: -120px;
+    left: 50%;
+    width: 280px;
+    height: 220px;
+    background: radial-gradient(circle,
+      color-mix(in srgb, var(--accent) 11%, transparent) 0%, transparent 68%);
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+  .card > * { position: relative; }
+
+  .card-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .card-title {
+    font-size: 13px;
+    line-height: 20px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .card-total {
+    margin-left: auto;
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .fields {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    height: 46px;
+    padding: 0 14px;
+    border: 1px solid transparent;
+    border-radius: 14px;
+    background: var(--surface-2);
+    transition: border-color .15s ease;
+  }
+  .row:focus-within {
+    border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  }
+  .row-label {
+    flex: none;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .row-value {
+    display: flex;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: 4px;
+    min-width: 0;
+  }
+  .num {
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 17px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    outline: none;
+  }
+  .unit {
+    flex: none;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type="number"] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+
+  .time {
+    flex: none;
+    width: 122px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 17px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    outline: none;
+  }
+  .time::-webkit-calendar-picker-indicator {
+    margin-left: 2px;
+    opacity: .4;
+    cursor: pointer;
+  }
+  .dark .time::-webkit-calendar-picker-indicator {
+    filter: invert(1);
+    opacity: .55;
+  }
+
+  .chips {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    margin-top: 8px;
+    padding: 3px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--surface-2);
+  }
+  .chip {
+    flex: 1;
+    min-width: 0;
+    height: 30px;
+    padding: 0 3px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12.5px;
+    line-height: 20px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .chip:hover:not([aria-pressed="true"]) {
+    background: color-mix(in srgb, var(--ink) 5%, transparent);
+    color: var(--ink);
+  }
+  .chip[aria-pressed="true"] {
+    border-color: color-mix(in srgb, var(--accent) 28%, transparent);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .chips-caption {
+    margin: 12px 2px 0;
+    font-size: 11.5px;
+    line-height: 17px;
+    color: var(--muted);
+  }
+  .chips-caption b {
+    font-weight: 500;
+    color: color-mix(in srgb, var(--ink) 82%, var(--muted));
+  }
+
+  .sleep-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 12px;
+  }
+  .sleep-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border: 1px solid var(--border-soft);
+    border-radius: 13px;
+    background: var(--surface-2);
+  }
+  .sleep-row.is-pick {
+    border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+    background: color-mix(in srgb, var(--accent) 7%, transparent);
+  }
+  .sleep-meta {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    min-width: 0;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .sleep-meta b {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .sleep-badge {
+    flex: none;
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+    color: var(--accent-ink);
+    font-size: 10px;
+    line-height: 15px;
+  }
+  .sleep-time {
+    margin-left: auto;
+    font-size: 22px;
+    line-height: 1.1;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -.01em;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+
+  .result { text-align: center; margin-top: 14px; }
+  .result-label {
+    margin: 0;
+    font-size: 12px;
+    line-height: 18px;
+    letter-spacing: .04em;
+    color: var(--muted);
+  }
+  .result-value {
+    margin: 2px 0 0;
+    font-size: clamp(30px, 9vw, 38px);
+    line-height: 1.16;
+    font-weight: 500;
+    letter-spacing: -.02em;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+  .result-value .u {
+    margin-left: 2px;
+    font-size: .42em;
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--muted);
+  }
+  .result-formula {
+    margin: 5px 0 0;
+    font-size: 11px;
+    line-height: 16px;
+    font-variant-numeric: tabular-nums;
+    color: color-mix(in srgb, var(--muted) 82%, transparent);
+  }
+  .result-note {
+    margin: 5px 0 0;
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--muted);
+  }
+  .result-note b {
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  .curve { margin-top: 14px; }
+  .curve svg { display: block; width: 100%; height: 66px; }
+  .curve-area { fill: color-mix(in srgb, var(--accent) 17%, transparent); }
+  .curve-line {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1.6;
+    vector-effect: non-scaling-stroke;
+  }
+  .curve-base {
+    stroke: var(--border);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+  .curve-foot {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 3px;
+    font-size: 10.5px;
+    line-height: 15px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hint {
+    margin: 13px 0 0;
+    padding-top: 11px;
+    border-top: 1px dashed var(--border);
+    font-size: 11.5px;
+    line-height: 17.5px;
+    color: var(--muted);
+  }
+  .hint b {
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  .reset-row {
+    display: flex;
+    justify-content: center;
+    margin-top: 14px;
+  }
+  .reset-button {
+    height: 32px;
+    padding: 0 15px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: transparent;
+    font-size: 12px;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .reset-button:hover {
+    border-color: color-mix(in srgb, var(--accent) 38%, transparent);
+    color: var(--ink);
+  }
+
+  .foot {
+    margin: 14px 6px 0;
+    font-size: 10.5px;
+    line-height: 16px;
+    color: color-mix(in srgb, var(--muted) 88%, transparent);
+    text-align: center;
+  }
+  .foot p { margin: 0; }
+  .foot p + p { margin-top: 4px; }
+
+  @media (max-width: 420px) {
+    body { padding-left: 12px; padding-right: 12px; }
+    .card { padding: 14px 14px 16px; border-radius: 18px; }
+    .chip { font-size: 11.5px; }
+    .sleep-time { font-size: 20px; }
+    .time { width: 112px; font-size: 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="head">
+    <h1 class="title">睡眠与咖啡因</h1>
+    <p class="subtitle">几点睡，这杯咖啡会不会拖到半夜</p>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="模式">
+    <button type="button" role="tab" id="tab-sleep" data-tab="sleep"
+            aria-selected="true" aria-controls="panel-sleep">睡眠周期</button>
+    <button type="button" role="tab" id="tab-caffeine" data-tab="caffeine"
+            aria-selected="false" aria-controls="panel-caffeine" tabindex="-1">咖啡因</button>
+  </div>
+
+  <div id="panel-sleep" role="tabpanel" aria-labelledby="tab-sleep">
+    <section class="card" aria-label="睡眠周期">
+      <div class="card-head">
+        <span class="card-title">睡眠周期</span>
+        <span class="card-total" id="sleep-total">6h / 7.5h / 9h</span>
+      </div>
+
+      <div class="chips" id="dir-chips" role="group" aria-label="计算方向">
+        <button type="button" class="chip" data-dir="wake" aria-pressed="true">按起床倒推</button>
+        <button type="button" class="chip" data-dir="sleep" aria-pressed="false">按入睡正推</button>
+      </div>
+
+      <div class="fields" style="margin-top: 10px;">
+        <div class="row">
+          <label class="row-label" for="clock" id="clock-label">想起床</label>
+          <input id="clock" class="time" type="time" value="07:00" aria-label="时间">
+        </div>
+      </div>
+
+      <p class="chips-caption"><b>入睡需要</b>　躺下到睡着的时间</p>
+      <div class="chips" id="latency-chips" role="group" aria-label="入睡耗时">
+        <button type="button" class="chip" data-latency="10" aria-pressed="false">10 分钟</button>
+        <button type="button" class="chip" data-latency="15" aria-pressed="true">15 分钟</button>
+        <button type="button" class="chip" data-latency="20" aria-pressed="false">20 分钟</button>
+      </div>
+
+      <div class="sleep-list" id="sleep-list"></div>
+
+      <p class="hint">
+        一个睡眠周期约 <b>90 分钟</b>，从浅睡到深睡再到做梦期。在周期末尾醒来通常更清醒，
+        卡在深睡里被闹钟叫醒会昏沉一阵。90 分钟是人群均值，个体在 70–120 分钟之间波动。
+      </p>
+    </section>
+  </div>
+
+  <div id="panel-caffeine" role="tabpanel" aria-labelledby="tab-caffeine" hidden>
+    <section class="card" aria-label="咖啡因">
+      <div class="card-head">
+        <span class="card-title">咖啡因</span>
+        <span class="card-total" id="caf-status">—</span>
+      </div>
+
+      <div class="chips" id="drink-chips" role="group" aria-label="饮品">
+        <button type="button" class="chip" data-drink="americano" data-mg="150" aria-pressed="true">美式</button>
+        <button type="button" class="chip" data-drink="latte" data-mg="120" aria-pressed="false">拿铁</button>
+        <button type="button" class="chip" data-drink="instant" data-mg="62" aria-pressed="false">速溶</button>
+        <button type="button" class="chip" data-drink="tea" data-mg="47" aria-pressed="false">红茶</button>
+        <button type="button" class="chip" data-drink="greentea" data-mg="28" aria-pressed="false">绿茶</button>
+        <button type="button" class="chip" data-drink="cola" data-mg="31" aria-pressed="false">可乐</button>
+        <button type="button" class="chip" data-drink="energy" data-mg="76" aria-pressed="false">能量饮</button>
+      </div>
+
+      <div class="fields" style="margin-top: 10px;">
+        <div class="row">
+          <label class="row-label" for="mg">咖啡因</label>
+          <div class="row-value">
+            <input id="mg" class="num" type="number" inputmode="numeric" min="1" max="600" step="5" value="150" aria-label="咖啡因含量，单位毫克">
+            <span class="unit">mg</span>
+          </div>
+        </div>
+        <div class="row">
+          <label class="row-label" for="drink-at">喝的时间</label>
+          <input id="drink-at" class="time" type="time" value="15:00" aria-label="饮用时间">
+        </div>
+        <div class="row">
+          <label class="row-label" for="bed-at">就寝时间</label>
+          <input id="bed-at" class="time" type="time" value="23:00" aria-label="就寝时间">
+        </div>
+      </div>
+
+      <p class="chips-caption"><b>半衰期</b>　体内咖啡因减半所需时间</p>
+      <div class="chips" id="half-chips" role="group" aria-label="半衰期">
+        <button type="button" class="chip" data-half="4" aria-pressed="false">4 小时</button>
+        <button type="button" class="chip" data-half="5" aria-pressed="true">5 小时</button>
+        <button type="button" class="chip" data-half="6" aria-pressed="false">6 小时</button>
+      </div>
+
+      <div class="result">
+        <p class="result-label">睡前体内还剩</p>
+        <p class="result-value"><span id="left">—</span><span class="u">mg</span></p>
+        <p class="result-formula" id="caf-formula">—</p>
+        <p class="result-note" id="caf-note">—</p>
+      </div>
+
+      <div class="curve">
+        <svg viewBox="0 0 320 66" preserveAspectRatio="none" role="img"
+             aria-label="咖啡因在体内的衰减曲线">
+          <line class="curve-base" x1="0" y1="64" x2="320" y2="64"></line>
+          <path class="curve-area" id="curve-area" d=""></path>
+          <path class="curve-line" id="curve-line" d=""></path>
+        </svg>
+        <div class="curve-foot">
+          <span id="curve-start">喝下</span>
+          <span id="curve-end">就寝</span>
+        </div>
+      </div>
+
+      <p class="hint" id="caf-hint">
+        半衰期按 5 小时算：喝下 150 mg，5 小时后剩 75 mg，10 小时后剩 38 mg。
+        个体差异能到 3–7 小时，代谢慢的人残留会明显更高。
+      </p>
+    </section>
+  </div>
+
+  <div class="reset-row">
+    <button type="button" class="reset-button" id="reset">恢复默认</button>
+  </div>
+
+  <footer class="foot">
+    <p>睡眠周期与咖啡因半衰期均为人群参考值，不构成医疗建议。</p>
+    <p>咖啡因含量参考 Mayo Clinic 与国内现制饮品调查，实际因品牌与杯型浮动。</p>
+  </footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var KEY = 'ysj-sleep-caffeine-v1';
+  var DEFAULTS = {
+    tab: 'sleep',
+    dir: 'wake',
+    clock: '07:00',
+    latency: 15,
+    drink: 'americano',
+    mg: 150,
+    drinkAt: '15:00',
+    bedAt: '23:00',
+    half: 5
+  };
+  var CYCLES = [4, 5, 6];
+  var SAFE_LEFT = 50;
+
+  var state = null;
+  var currentTab = DEFAULTS.tab;
+
+  function byId(id) { return document.getElementById(id); }
+
+  var el = {
+    tabs: byId('tab-sleep').parentNode,
+    tabSleep: byId('tab-sleep'),
+    tabCaffeine: byId('tab-caffeine'),
+    panelSleep: byId('panel-sleep'),
+    panelCaffeine: byId('panel-caffeine'),
+
+    dirChips: byId('dir-chips'),
+    clock: byId('clock'),
+    clockLabel: byId('clock-label'),
+    latencyChips: byId('latency-chips'),
+    sleepList: byId('sleep-list'),
+    sleepTotal: byId('sleep-total'),
+
+    drinkChips: byId('drink-chips'),
+    mg: byId('mg'),
+    drinkAt: byId('drink-at'),
+    bedAt: byId('bed-at'),
+    halfChips: byId('half-chips'),
+    cafStatus: byId('caf-status'),
+    left: byId('left'),
+    cafFormula: byId('caf-formula'),
+    cafNote: byId('caf-note'),
+    cafHint: byId('caf-hint'),
+    curveLine: byId('curve-line'),
+    curveArea: byId('curve-area'),
+    curveStart: byId('curve-start'),
+    curveEnd: byId('curve-end'),
+
+    reset: byId('reset')
+  };
+
+  /* ---------- 时间工具 ---------- */
+
+  function pad2(n) { return n < 10 ? '0' + n : String(n); }
+
+  function toMinutes(hhmm) {
+    if (typeof hhmm !== 'string') return NaN;
+    var parts = hhmm.split(':');
+    if (parts.length < 2) return NaN;
+    var h = parseInt(parts[0], 10);
+    var m = parseInt(parts[1], 10);
+    if (!isFinite(h) || !isFinite(m)) return NaN;
+    if (h < 0 || h > 23 || m < 0 || m > 59) return NaN;
+    return h * 60 + m;
+  }
+
+  function toClock(minutes) {
+    var total = ((Math.round(minutes) % 1440) + 1440) % 1440;
+    return pad2(Math.floor(total / 60)) + ':' + pad2(total % 60);
+  }
+
+  function gapMinutes(from, to) {
+    var a = toMinutes(from);
+    var b = toMinutes(to);
+    if (!isFinite(a) || !isFinite(b)) return NaN;
+    var g = b - a;
+    if (g < 0) g += 1440;
+    return g;
+  }
+
+  function hoursText(minutes) {
+    var h = minutes / 60;
+    if (h < 1) return Math.round(minutes) + ' 分钟';
+    return (Math.round(h * 10) / 10) + ' 小时';
+  }
+
+  /* ---------- 睡眠周期 ---------- */
+
+  function renderSleep() {
+    var base = toMinutes(state.clock);
+    if (!isFinite(base)) base = toMinutes(DEFAULTS.clock);
+
+    var rows = [];
+    for (var i = 0; i < CYCLES.length; i++) {
+      var n = CYCLES[i];
+      var span = 90 * n + state.latency;
+      var target = state.dir === 'wake'
+        ? toClock(base - span)
+        : toClock(base + span);
+      var pick = n === 5;
+      rows.push(
+        '<div class="sleep-row' + (pick ? ' is-pick' : '') + '">' +
+          '<span class="sleep-meta"><b>' + n + ' 周期</b>' +
+            (n * 1.5) + ' 小时' +
+            (pick ? '<span class="sleep-badge">推荐</span>' : '') +
+          '</span>' +
+          '<span class="sleep-time">' + target + '</span>' +
+        '</div>'
+      );
+    }
+    el.sleepList.innerHTML = rows.join('');
+
+    el.clockLabel.textContent = state.dir === 'wake' ? '想起床' : '准备睡';
+    el.sleepTotal.textContent = state.dir === 'wake' ? '倒推入睡时间' : '正推起床时间';
+
+    var buttons = el.dirChips.querySelectorAll('[data-dir]');
+    for (var j = 0; j < buttons.length; j++) {
+      buttons[j].setAttribute('aria-pressed', String(buttons[j].getAttribute('data-dir') === state.dir));
+    }
+    var lb = el.latencyChips.querySelectorAll('[data-latency]');
+    for (var k = 0; k < lb.length; k++) {
+      lb[k].setAttribute('aria-pressed', String(parseInt(lb[k].getAttribute('data-latency'), 10) === state.latency));
+    }
+    el.clock.value = state.clock;
+  }
+
+  /* ---------- 咖啡因 ---------- */
+
+  function residual(mg, hours, half) {
+    if (!(mg > 0) || !(half > 0)) return 0;
+    return mg * Math.pow(0.5, hours / half);
+  }
+
+  function classify(left) {
+    if (left < SAFE_LEFT) return { text: '影响较小', tone: 'ok' };
+    if (left < 100) return { text: '可能推迟入睡', tone: 'warn' };
+    return { text: '很可能影响睡眠', tone: 'bad' };
+  }
+
+  function buildCurve(mg, spanMinutes, half) {
+    var W = 320;
+    var H = 64;
+    var top = 2;
+    var spanHours = Math.max(0.25, spanMinutes / 60);
+    var steps = 48;
+    var d = [];
+    for (var i = 0; i <= steps; i++) {
+      var t = spanHours * i / steps;
+      var c = residual(mg, t, half);
+      var x = W * i / steps;
+      var y = H - top - (c / Math.max(mg, 1)) * (H - top * 2) + top * 0;
+      if (y < top) y = top;
+      if (y > H) y = H;
+      d.push((i === 0 ? 'M' : 'L') + x.toFixed(1) + ' ' + y.toFixed(1));
+    }
+    var line = d.join(' ');
+    var area = line + ' L' + W + ' ' + H + ' L0 ' + H + ' Z';
+    return { line: line, area: area };
+  }
+
+  function renderCaffeine() {
+    var mg = state.mg;
+    var span = gapMinutes(state.drinkAt, state.bedAt);
+    if (!isFinite(span)) span = 0;
+
+    var left = residual(mg, span / 60, state.half);
+    var ratio = mg > 0 ? left / mg : 0;
+    var cls = classify(left);
+
+    el.left.textContent = Math.round(left);
+    el.cafStatus.textContent = cls.text;
+    el.cafFormula.textContent = '喝下 ' + Math.round(mg) + ' mg，隔 ' +
+      hoursText(span) + '，剩 ' + Math.round(ratio * 100) + '%';
+    el.cafNote.innerHTML = '半衰期 ' + state.half + ' 小时 · ' +
+      (cls.tone === 'ok'
+        ? '不到 <b>50 mg</b>，多数人影响不大'
+        : (cls.tone === 'warn'
+          ? '<b>50–100 mg</b>，敏感人群可能翻来覆去'
+          : '<b>超过 100 mg</b>，深睡时长大概率被压缩'));
+
+    var curve = buildCurve(mg, span, state.half);
+    el.curveLine.setAttribute('d', curve.line);
+    el.curveArea.setAttribute('d', curve.area);
+    el.curveStart.textContent = state.drinkAt + ' 喝下';
+    el.curveEnd.textContent = state.bedAt + ' 就寝';
+
+    var buttons = el.drinkChips.querySelectorAll('[data-drink]');
+    for (var i = 0; i < buttons.length; i++) {
+      buttons[i].setAttribute('aria-pressed', String(buttons[i].getAttribute('data-drink') === state.drink));
+    }
+    var hb = el.halfChips.querySelectorAll('[data-half]');
+    for (var j = 0; j < hb.length; j++) {
+      hb[j].setAttribute('aria-pressed', String(parseInt(hb[j].getAttribute('data-half'), 10) === state.half));
+    }
+
+    el.mg.value = state.mg;
+    el.drinkAt.value = state.drinkAt;
+    el.bedAt.value = state.bedAt;
+
+    if (mg <= SAFE_LEFT) {
+      el.cafHint.innerHTML = '这一杯的咖啡因本身就不足 <b>' + SAFE_LEFT + ' mg</b>，' +
+        '对多数人来说睡前喝影响有限。但对咖啡因敏感的人，哪怕 <b>30 mg</b> 也可能推迟入睡。';
+    } else {
+      var needHours = state.half * Math.log(mg / SAFE_LEFT) / Math.LN2;
+      var latest = toClock(toMinutes(state.bedAt) - needHours * 60);
+      el.cafHint.innerHTML = '想在上床时把残留压到 <b>' + SAFE_LEFT + ' mg</b> 以下，' +
+        '这杯 <b>' + Math.round(mg) + ' mg</b> 最晚要在 <b>' + latest + '</b> 前喝完' +
+        '（提前 ' + (Math.round(needHours * 10) / 10) + ' 小时）。' +
+        '半衰期个体差异 3–7 小时，代谢慢的人还要再往前挪。';
+    }
+  }
+
+  /* ---------- tab ---------- */
+
+  function setTab(tab, persist) {
+    currentTab = tab === 'caffeine' ? 'caffeine' : 'sleep';
+    var isSleep = currentTab === 'sleep';
+    el.panelSleep.hidden = !isSleep;
+    el.panelCaffeine.hidden = isSleep;
+    el.tabSleep.setAttribute('aria-selected', String(isSleep));
+    el.tabCaffeine.setAttribute('aria-selected', String(!isSleep));
+    el.tabSleep.tabIndex = isSleep ? 0 : -1;
+    el.tabCaffeine.tabIndex = isSleep ? -1 : 0;
+    if (persist !== false) save();
+  }
+
+  /* ---------- 持久化 ---------- */
+
+  function save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({
+        tab: currentTab,
+        dir: state.dir,
+        clock: state.clock,
+        latency: state.latency,
+        drink: state.drink,
+        mg: state.mg,
+        drinkAt: state.drinkAt,
+        bedAt: state.bedAt,
+        half: state.half
+      }));
+    } catch (e) {}
+  }
+
+  function restore() {
+    var saved = null;
+    try {
+      saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+    } catch (e) {}
+
+    var next = {
+      dir: DEFAULTS.dir,
+      clock: DEFAULTS.clock,
+      latency: DEFAULTS.latency,
+      drink: DEFAULTS.drink,
+      mg: DEFAULTS.mg,
+      drinkAt: DEFAULTS.drinkAt,
+      bedAt: DEFAULTS.bedAt,
+      half: DEFAULTS.half
+    };
+
+    if (saved && typeof saved === 'object') {
+      if (saved.dir === 'wake' || saved.dir === 'sleep') next.dir = saved.dir;
+      if (isFinite(toMinutes(saved.clock))) next.clock = saved.clock;
+      var lat = parseInt(saved.latency, 10);
+      if (lat === 10 || lat === 15 || lat === 20) next.latency = lat;
+      if (typeof saved.drink === 'string' && saved.drink) next.drink = saved.drink;
+      var mg = parseFloat(saved.mg);
+      if (isFinite(mg)) next.mg = Math.min(600, Math.max(1, Math.round(mg)));
+      if (isFinite(toMinutes(saved.drinkAt))) next.drinkAt = saved.drinkAt;
+      if (isFinite(toMinutes(saved.bedAt))) next.bedAt = saved.bedAt;
+      var half = parseInt(saved.half, 10);
+      if (half === 4 || half === 5 || half === 6) next.half = half;
+      if (saved.tab === 'sleep' || saved.tab === 'caffeine') currentTab = saved.tab;
+    }
+
+    state = next;
+  }
+
+  /* ---------- 事件 ---------- */
+
+  el.tabs.addEventListener('click', function (event) {
+    var btn = event.target.closest('[data-tab]');
+    if (!btn) return;
+    setTab(btn.getAttribute('data-tab'));
+  });
+
+  el.tabs.addEventListener('keydown', function (event) {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    var next = currentTab === 'sleep' ? 'caffeine' : 'sleep';
+    setTab(next);
+    (next === 'sleep' ? el.tabSleep : el.tabCaffeine).focus();
+  });
+
+  el.dirChips.addEventListener('click', function (event) {
+    var btn = event.target.closest('[data-dir]');
+    if (!btn) return;
+    state.dir = btn.getAttribute('data-dir');
+    renderSleep();
+    save();
+  });
+
+  el.latencyChips.addEventListener('click', function (event) {
+    var btn = event.target.closest('[data-latency]');
+    if (!btn) return;
+    state.latency = parseInt(btn.getAttribute('data-latency'), 10);
+    renderSleep();
+    save();
+  });
+
+  el.clock.addEventListener('input', function () {
+    if (!isFinite(toMinutes(el.clock.value))) return;
+    state.clock = el.clock.value;
+    renderSleep();
+    save();
+  });
+
+  el.drinkChips.addEventListener('click', function (event) {
+    var btn = event.target.closest('[data-drink]');
+    if (!btn) return;
+    state.drink = btn.getAttribute('data-drink');
+    var mg = parseInt(btn.getAttribute('data-mg'), 10);
+    if (isFinite(mg)) state.mg = mg;
+    renderCaffeine();
+    save();
+  });
+
+  el.halfChips.addEventListener('click', function (event) {
+    var btn = event.target.closest('[data-half]');
+    if (!btn) return;
+    state.half = parseInt(btn.getAttribute('data-half'), 10);
+    renderCaffeine();
+    save();
+  });
+
+  el.mg.addEventListener('input', function () {
+    var v = parseFloat(el.mg.value);
+    if (!isFinite(v)) return;
+    state.mg = Math.min(600, Math.max(1, v));
+    renderCaffeine();
+    save();
+  });
+
+  el.mg.addEventListener('blur', function () {
+    var v = parseFloat(el.mg.value);
+    if (!isFinite(v)) v = DEFAULTS.mg;
+    state.mg = Math.min(600, Math.max(1, Math.round(v)));
+    renderCaffeine();
+    save();
+  });
+
+  el.drinkAt.addEventListener('input', function () {
+    if (!isFinite(toMinutes(el.drinkAt.value))) return;
+    state.drinkAt = el.drinkAt.value;
+    renderCaffeine();
+    save();
+  });
+
+  el.bedAt.addEventListener('input', function () {
+    if (!isFinite(toMinutes(el.bedAt.value))) return;
+    state.bedAt = el.bedAt.value;
+    renderCaffeine();
+    save();
+  });
+
+  el.reset.addEventListener('click', function () {
+    state = {
+      dir: DEFAULTS.dir,
+      clock: DEFAULTS.clock,
+      latency: DEFAULTS.latency,
+      drink: DEFAULTS.drink,
+      mg: DEFAULTS.mg,
+      drinkAt: DEFAULTS.drinkAt,
+      bedAt: DEFAULTS.bedAt,
+      half: DEFAULTS.half
+    };
+    setTab('sleep', false);
+    renderSleep();
+    renderCaffeine();
+    try { localStorage.removeItem(KEY); } catch (e) {}
+  });
+
+  restore();
+  setTab(currentTab, false);
+  renderSleep();
+  renderCaffeine();
+})();
+</script>
+</body>
+</html>

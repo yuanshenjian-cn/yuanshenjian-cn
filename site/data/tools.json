@@ -109,6 +109,48 @@
       ],
       "addedAt": "2026-12-01",
       "order": 8
+    },
+    {
+      "slug": "sleep-caffeine",
+      "title": "睡眠与咖啡因",
+      "description": "按 90 分钟睡眠周期倒推入睡时间，按半衰期算睡前还剩多少咖啡因",
+      "category": "运动健康",
+      "emoji": "🌙",
+      "tags": [
+        "睡眠",
+        "咖啡因",
+        "作息"
+      ],
+      "addedAt": "2026-12-01",
+      "order": 9
+    },
+    {
+      "slug": "lift-load",
+      "title": "力量训练配重",
+      "description": "用当前重量和次数估算 1RM，换算各强度区间的训练配重与组次建议",
+      "category": "运动健康",
+      "emoji": "🏋️",
+      "tags": [
+        "健身",
+        "力量",
+        "1RM"
+      ],
+      "addedAt": "2026-12-01",
+      "order": 10
+    },
+    {
+      "slug": "saving-goal",
+      "title": "存钱目标与应急金",
+      "description": "为一个目标算要存多久、每月该存多少，以及应急金该攒几个月",
+      "category": "投资理财",
+      "emoji": "🎯",
+      "tags": [
+        "存钱",
+        "应急金",
+        "预算"
+      ],
+      "addedAt": "2026-12-01",
+      "order": 11
     }
   ]
 }

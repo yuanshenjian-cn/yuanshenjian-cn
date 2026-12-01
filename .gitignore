@@ -82,3 +82,6 @@ blog-ai-worker/llm-profiles.local.jsonc
 blog-ai-worker/.llm-active-profile
 public/ai-data/*.json
 .mypy_cache/
+
+# WorkBuddy 本地目录（不纳入版本控制）
+.workbuddy/
