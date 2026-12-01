@@ -95,6 +95,20 @@
       ],
       "addedAt": "2026-11-16",
       "order": 7
+    },
+    {
+      "slug": "installment-rate",
+      "title": "分期真实利率",
+      "description": "月费率 0.7% 到底是多少年化？把信用卡和消费分期的手续费还原成真实利率",
+      "category": "投资理财",
+      "emoji": "💳",
+      "tags": [
+        "分期",
+        "利率",
+        "消费"
+      ],
+      "addedAt": "2026-12-01",
+      "order": 8
     }
   ]
 }

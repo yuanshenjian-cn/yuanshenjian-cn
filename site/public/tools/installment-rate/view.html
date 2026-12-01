@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>分期真实利率</title>
+<meta name="description" content="把信用卡和消费分期的月费率还原成真实年化利率，看清分期到底贵不贵。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='8' width='24' height='16' rx='3' fill='none' stroke='%230e8496' stroke-width='2.4'/%3E%3Cpath d='M4 13h24' stroke='%230e8496' stroke-width='2.4'/%3E%3C/svg%3E">
+  <script>
+    /* 主题：与站点开关共用 theme-preference（light / dark / system），未设置时跟随系统 */
+    (function () {
+      var KEY = "theme-preference";
+      function isDark() {
+        var stored = null;
+        try { stored = localStorage.getItem(KEY); } catch (e) {}
+        if (stored === "dark") return true;
+        if (stored === "light") return false;
+        try {
+          return window.matchMedia("(prefers-color-scheme: dark)").matches;
+        } catch (e) {
+          return false;
+        }
+      }
+      function apply() {
+        document.documentElement.classList.toggle("dark", isDark());
+      }
+      apply();
+      window.addEventListener("storage", function (event) {
+        if (event.key === KEY) apply();
+      });
+      try {
+        window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", apply);
+      } catch (e) {}
+    })();
+  </script>
+<style>
+  :root {
+    color-scheme: light;
+    --page-bg: #f4f5f7;
+    --surface: #ffffff;
+    --surface-2: #f1f2f4;
+    --border: #e3e5e9;
+    --border-soft: #eef0f2;
+    --ink: #1c2026;
+    --muted: #68707b;
+    --accent: #0e8496;
+    --accent-ink: #0a6b79;
+    --up: #c2544a;
+    --up-ink: #a5443b;
+    --down: #12936f;
+    --down-ink: #0c7757;
+    --warn: #b57d20;
+    --warn-ink: #94661a;
+    --shadow: 0 20px 48px -34px rgba(17, 24, 39, .45);
+  }
+  .dark {
+    color-scheme: dark;
+    --page-bg: #101114;
+    --surface: #191b1f;
+    --surface-2: #22252a;
+    --border: #2d3137;
+    --border-soft: #24272c;
+    --ink: #eceef2;
+    --muted: #9aa1ac;
+    --accent: #43c6db;
+    --accent-ink: #7ddcec;
+    --up: #e88f86;
+    --up-ink: #f2ada6;
+    --down: #4cc79b;
+    --down-ink: #7fe0bc;
+    --warn: #e0ae62;
+    --warn-ink: #eec48c;
+    --shadow: 0 24px 58px -32px rgba(0, 0, 0, .9);
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+
+  body {
+    margin: 0;
+    padding: clamp(12px, 2vh, 20px) 20px 40px;
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    background: var(--page-bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+      "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  .page { width: 100%; max-width: 500px; }
+
+  .head { margin-bottom: 12px; text-align: center; }
+  .title {
+    margin: 0;
+    font-size: 20px;
+    line-height: 28px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .subtitle {
+    margin: 2px 0 0;
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--muted);
+  }
+
+  button {
+    font: inherit;
+    color: inherit;
+    transition: background-color .15s ease, color .15s ease,
+      border-color .15s ease;
+  }
+  button:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--accent) 60%, transparent);
+    outline-offset: 2px;
+  }
+
+  .card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: 16px 18px 18px;
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .card + .card { margin-top: 12px; }
+  @keyframes cardIn {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: none; }
+  }
+  .card:not([hidden]) { animation: cardIn .18s ease-out both; }
+  @media (prefers-reduced-motion: reduce) {
+    .card:not([hidden]) { animation: none; }
+  }
+  .card::before {
+    content: "";
+    position: absolute;
+    top: -120px;
+    left: 50%;
+    width: 280px;
+    height: 220px;
+    background: radial-gradient(circle,
+      color-mix(in srgb, var(--accent) 11%, transparent) 0%, transparent 68%);
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+  .card > * { position: relative; }
+
+  .card-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .card-title {
+    font-size: 13px;
+    line-height: 20px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .card-total {
+    margin-left: auto;
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .fields {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    height: 46px;
+    padding: 0 14px;
+    border: 1px solid transparent;
+    border-radius: 14px;
+    background: var(--surface-2);
+    cursor: text;
+    transition: border-color .15s ease;
+  }
+  .row:focus-within {
+    border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  }
+  .row-label {
+    flex: none;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .row-value {
+    display: flex;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: 4px;
+    min-width: 0;
+  }
+  .num {
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 17px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    outline: none;
+  }
+  .num::placeholder {
+    color: color-mix(in srgb, var(--muted) 70%, transparent);
+    font-size: 13px;
+    font-weight: 400;
+  }
+  .num::selection { background: color-mix(in srgb, var(--accent) 28%, transparent); }
+  .unit {
+    flex: none;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type="number"] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+
+  .stepper {
+    display: inline-flex;
+    align-items: stretch;
+    flex: none;
+    height: 32px;
+    margin-left: auto;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    overflow: hidden;
+    transition: border-color .15s ease, box-shadow .15s ease;
+  }
+  .stepper:has(:focus-visible) {
+    border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent);
+  }
+  .stepper .row-value {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 0 5px;
+    border-left: 1px solid var(--border-soft);
+    border-right: 1px solid var(--border-soft);
+  }
+  .stepper .num {
+    display: inline-block;
+    width: 4.8em;
+    height: auto;
+    padding: 0;
+    font-size: 16px;
+    line-height: 1.6;
+    text-align: center;
+  }
+  .stepper .num.is-narrow { width: 3.4em; }
+  .stepper .unit { font-size: 12px; }
+  .step-btn {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 28px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: color-mix(in srgb, var(--ink) 62%, var(--muted));
+    font-size: 17px;
+    font-weight: 400;
+    line-height: 1;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    transition: background-color .12s ease, color .12s ease;
+  }
+  .step-btn:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--accent) 9%, transparent);
+    color: var(--accent);
+  }
+  .step-btn:active:not(:disabled) {
+    background: color-mix(in srgb, var(--accent) 18%, transparent);
+    color: var(--accent);
+  }
+  .step-btn:disabled {
+    color: color-mix(in srgb, var(--muted) 30%, transparent);
+    cursor: default;
+  }
+  .step-btn:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+    outline-offset: -3px;
+    border-radius: 8px;
+  }
+
+  .chips {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    margin-top: 8px;
+    padding: 3px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--surface-2);
+  }
+  .chip {
+    flex: 1;
+    min-width: 0;
+    height: 30px;
+    padding: 0 2px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12.5px;
+    line-height: 20px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .chip:hover:not([aria-pressed="true"]) {
+    background: color-mix(in srgb, var(--ink) 5%, transparent);
+    color: var(--ink);
+  }
+  .chip[aria-pressed="true"] {
+    border-color: color-mix(in srgb, var(--accent) 28%, transparent);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .chips-caption {
+    margin: 8px 2px 0;
+    font-size: 11.5px;
+    line-height: 17px;
+    color: var(--muted);
+  }
+  .chips-caption b {
+    font-weight: 500;
+    color: color-mix(in srgb, var(--ink) 82%, var(--muted));
+  }
+
+  .result { text-align: center; margin-top: 14px; }
+  .result-label {
+    margin: 0;
+    font-size: 12px;
+    line-height: 18px;
+    letter-spacing: .04em;
+    color: var(--muted);
+  }
+  .result-value {
+    margin: 2px 0 0;
+    font-size: clamp(30px, 9vw, 38px);
+    line-height: 1.16;
+    font-weight: 500;
+    letter-spacing: -.02em;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+  .result-value .u {
+    margin-left: 2px;
+    font-size: .42em;
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--muted);
+  }
+  .result-formula {
+    margin: 5px 0 0;
+    font-size: 11px;
+    line-height: 16px;
+    font-variant-numeric: tabular-nums;
+    color: color-mix(in srgb, var(--muted) 82%, transparent);
+  }
+  .result-note {
+    margin: 5px 0 0;
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--muted);
+  }
+  .result-note b {
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .result-note .up { color: var(--up-ink); }
+
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    margin: 14px 0 0;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    text-align: center;
+  }
+  .metric { min-width: 0; }
+  .metric dt {
+    font-size: 11px;
+    line-height: 16px;
+    color: var(--muted);
+  }
+  .metric dd {
+    margin: 0;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+  .metric dd small {
+    font-size: 10px;
+    font-weight: 400;
+    color: var(--muted);
+  }
+
+  .hint {
+    margin: 13px 0 0;
+    padding-top: 11px;
+    border-top: 1px dashed var(--border);
+    font-size: 11.5px;
+    line-height: 17.5px;
+    color: var(--muted);
+  }
+  .hint b {
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  .amort-fold {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border-soft);
+  }
+  .amort-fold summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 38px;
+    padding: 0 12px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface-2);
+    font-size: 12.5px;
+    color: var(--muted);
+    cursor: pointer;
+    list-style: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .amort-fold summary::-webkit-details-marker { display: none; }
+  .amort-fold summary:hover { color: var(--ink); }
+  .amort-fold[open] summary {
+    color: var(--ink);
+    border-color: color-mix(in srgb, var(--accent) 28%, transparent);
+  }
+  .amort-fold summary .caret {
+    transition: transform .18s ease;
+    flex: none;
+  }
+  .amort-fold[open] summary .caret { transform: rotate(180deg); }
+  .table-wrap {
+    margin-top: 8px;
+    max-height: 300px;
+    overflow: auto;
+    border: 1px solid var(--border-soft);
+    border-radius: 12px;
+    -webkit-overflow-scrolling: touch;
+  }
+  table.amort {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  table.amort th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 7px 9px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--muted);
+    font-weight: 400;
+    text-align: right;
+    white-space: nowrap;
+  }
+  table.amort th:first-child,
+  table.amort td:first-child { text-align: left; }
+  table.amort td {
+    padding: 7px 9px;
+    border-bottom: 1px solid var(--border-soft);
+    color: var(--ink);
+    text-align: right;
+    white-space: nowrap;
+  }
+  table.amort tr:last-child td { border-bottom: 0; }
+  table.amort td.is-fee { color: var(--muted); }
+
+  .reset-row {
+    display: flex;
+    justify-content: center;
+    margin-top: 14px;
+  }
+  .reset-button {
+    height: 32px;
+    padding: 0 15px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: transparent;
+    font-size: 12px;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .reset-button:hover {
+    border-color: color-mix(in srgb, var(--accent) 38%, transparent);
+    color: var(--ink);
+  }
+
+  .foot {
+    margin: 14px 6px 0;
+    font-size: 10.5px;
+    line-height: 16px;
+    color: color-mix(in srgb, var(--muted) 88%, transparent);
+    text-align: center;
+  }
+  .foot p { margin: 0; }
+  .foot p + p { margin-top: 4px; }
+
+  @media (max-width: 420px) {
+    body { padding-left: 12px; padding-right: 12px; }
+    .card { padding: 14px 14px 16px; border-radius: 18px; }
+    .chip { font-size: 11.5px; }
+    .stepper .num { width: 4.2em; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="head">
+    <h1 class="title">分期真实利率</h1>
+    <p class="subtitle">月费率 0.7%，真实年化是多少</p>
+  </header>
+
+  <section class="card" aria-label="分期条件">
+    <div class="card-head">
+      <span class="card-title">分期条件</span>
+      <span class="card-total" id="head-period">12 期</span>
+    </div>
+
+    <div class="fields">
+      <div class="row">
+        <label class="row-label" for="amount">分期金额</label>
+        <div class="stepper">
+          <button type="button" class="step-btn" data-step-target="amount" data-step="-1" aria-label="分期金额减少">−</button>
+          <span class="row-value">
+            <input id="amount" class="num" type="number" inputmode="decimal" min="100" max="500000" step="100" value="10000" aria-label="分期金额，单位元">
+            <span class="unit">元</span>
+          </span>
+          <button type="button" class="step-btn" data-step-target="amount" data-step="1" aria-label="分期金额增加">+</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <label class="row-label" for="fee">月费率</label>
+        <div class="stepper">
+          <button type="button" class="step-btn" data-step-target="fee" data-step="-1" aria-label="月费率减少">−</button>
+          <span class="row-value">
+            <input id="fee" class="num is-narrow" type="number" inputmode="decimal" min="0" max="3" step="0.05" value="0.7" aria-label="月费率，单位百分比">
+            <span class="unit">%</span>
+          </span>
+          <button type="button" class="step-btn" data-step-target="fee" data-step="1" aria-label="月费率增加">+</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <label class="row-label" for="upfront">一次性手续费</label>
+        <div class="stepper">
+          <button type="button" class="step-btn" data-step-target="upfront" data-step="-1" aria-label="一次性手续费减少">−</button>
+          <span class="row-value">
+            <input id="upfront" class="num" type="number" inputmode="decimal" min="0" max="5000" step="50" value="0" aria-label="一次性手续费，单位元">
+            <span class="unit">元</span>
+          </span>
+          <button type="button" class="step-btn" data-step-target="upfront" data-step="1" aria-label="一次性手续费增加">+</button>
+        </div>
+      </div>
+    </div>
+
+    <p class="chips-caption"><b>期数</b></p>
+    <div class="chips" id="period-chips" role="group" aria-label="期数">
+      <button type="button" class="chip" data-period="3" aria-pressed="false">3 期</button>
+      <button type="button" class="chip" data-period="6" aria-pressed="false">6 期</button>
+      <button type="button" class="chip" data-period="12" aria-pressed="true">12 期</button>
+      <button type="button" class="chip" data-period="18" aria-pressed="false">18 期</button>
+      <button type="button" class="chip" data-period="24" aria-pressed="false">24 期</button>
+      <button type="button" class="chip" data-period="36" aria-pressed="false">36 期</button>
+    </div>
+  </section>
+
+  <section class="card" aria-label="真实年化">
+    <div class="card-head">
+      <span class="card-title">真实年化</span>
+      <span class="card-total" id="verdict">—</span>
+    </div>
+
+    <div class="result">
+      <p class="result-label">按 IRR 折算的复利年化</p>
+      <p class="result-value"><span id="apr">—</span><span class="u">%</span></p>
+      <p class="result-formula" id="formula">—</p>
+      <p class="result-note" id="note">—</p>
+    </div>
+
+    <dl class="metrics">
+      <div class="metric">
+        <dt>每期还款</dt>
+        <dd id="per-period">—</dd>
+      </div>
+      <div class="metric">
+        <dt>手续费合计</dt>
+        <dd id="total-fee">—</dd>
+      </div>
+      <div class="metric">
+        <dt>总还款</dt>
+        <dd id="total-pay">—</dd>
+      </div>
+    </dl>
+
+    <p class="hint" id="hint">
+      月费率按最初借的钱收，但本金每月都在还，占用的钱逐月变少——所以真实年化会明显高于「月费率 × 12」。
+    </p>
+
+    <details class="amort-fold" id="amort-fold">
+      <summary>
+        <span>查看逐期明细</span>
+        <svg class="caret" width="12" height="12" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+             stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </summary>
+      <div class="table-wrap">
+        <table class="amort">
+          <thead>
+            <tr>
+              <th scope="col">期</th>
+              <th scope="col">还款</th>
+              <th scope="col">本金</th>
+              <th scope="col">手续费</th>
+              <th scope="col">剩余</th>
+            </tr>
+          </thead>
+          <tbody id="amort-body"></tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+
+  <div class="reset-row">
+    <button type="button" class="reset-button" id="reset">恢复默认</button>
+  </div>
+
+  <footer class="foot">
+    <p>IRR 按等额本息反解，未计入逾期、提前还款违约金。</p>
+    <p>各机构手续费算法可能存在差异，以合同与还款计划表为准。</p>
+  </footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var KEY = 'ysj-installment-rate-v1';
+  var DEFAULTS = { amount: 10000, fee: 0.7, upfront: 0, periods: 12 };
+  var LIMITS = {
+    amount: { min: 100, max: 500000 },
+    fee: { min: 0, max: 3 },
+    upfront: { min: 0, max: 5000 },
+    periods: { min: 3, max: 36 }
+  };
+  var PERIOD_PRESETS = [3, 6, 12, 18, 24, 36];
+
+  var state = null;
+
+  function byId(id) { return document.getElementById(id); }
+
+  var el = {
+    amount: byId('amount'),
+    fee: byId('fee'),
+    upfront: byId('upfront'),
+    periodChips: byId('period-chips'),
+    headPeriod: byId('head-period'),
+    verdict: byId('verdict'),
+    apr: byId('apr'),
+    formula: byId('formula'),
+    note: byId('note'),
+    hint: byId('hint'),
+    perPeriod: byId('per-period'),
+    totalFee: byId('total-fee'),
+    totalPay: byId('total-pay'),
+    amortBody: byId('amort-body'),
+    amortFold: byId('amort-fold'),
+    reset: byId('reset')
+  };
+
+  /* ---------- 工具 ---------- */
+
+  function num(value, fallback) {
+    var n = parseFloat(value);
+    return isFinite(n) ? n : fallback;
+  }
+
+  function clamp(n, min, max) {
+    return Math.min(max, Math.max(min, n));
+  }
+
+  function round(n, digits) {
+    var p = Math.pow(10, digits);
+    return Math.round(n * p) / p;
+  }
+
+  function money(n) {
+    if (!isFinite(n)) return '—';
+    var v = Math.round(n * 100) / 100;
+    return v.toLocaleString('zh-CN', {
+      minimumFractionDigits: v % 1 === 0 ? 0 : 2,
+      maximumFractionDigits: 2
+    });
+  }
+
+  function pct(n, digits) {
+    if (!isFinite(n)) return '—';
+    return n.toFixed(digits === undefined ? 1 : digits);
+  }
+
+  /* 求月利率 r，使 net = A × (1 − (1+r)^−n) / r */
+  function solveMonthlyRate(net, payment, periods) {
+    if (!(net > 0) || !(payment > 0) || !(periods > 0)) return null;
+    if (payment * periods <= net + 1e-9) return 0;
+
+    var lo = 0;
+    var hi = 1;
+    for (var i = 0; i < 240; i++) {
+      var mid = (lo + hi) / 2;
+      var pv;
+      if (mid < 1e-12) {
+        pv = payment * periods;
+      } else {
+        pv = payment * (1 - Math.pow(1 + mid, -periods)) / mid;
+      }
+      if (pv > net) lo = mid; else hi = mid;
+    }
+    return (lo + hi) / 2;
+  }
+
+  /* ---------- 计算 ---------- */
+
+  function compute() {
+    var P = state.amount;
+    var n = state.periods;
+    var f = state.fee / 100;
+    var upfront = state.upfront;
+
+    var principalPerPeriod = P / n;
+    var feePerPeriod = P * f;
+    var payment = principalPerPeriod + feePerPeriod;
+    var totalFee = feePerPeriod * n + upfront;
+    var totalPay = payment * n + upfront;
+    var net = P - upfront;
+
+    if (!(net > 0)) {
+      return {
+        ok: false,
+        payment: payment,
+        totalFee: totalFee,
+        totalPay: totalPay,
+        reason: '一次性手续费不能大于等于分期金额'
+      };
+    }
+
+    var r = solveMonthlyRate(net, payment, n);
+    if (r === null) {
+      return { ok: false, payment: payment, totalFee: totalFee, totalPay: totalPay, reason: '参数异常' };
+    }
+
+    var aprCompound = (Math.pow(1 + r, 12) - 1) * 100;
+    var aprSimple = r * 12 * 100;
+    var nominal = (f + upfront / P / (n / 12)) * 100;
+
+    return {
+      ok: true,
+      monthlyRate: r,
+      apr: aprCompound,
+      aprSimple: aprSimple,
+      nominal: nominal,
+      payment: payment,
+      principalPerPeriod: principalPerPeriod,
+      feePerPeriod: feePerPeriod,
+      totalFee: totalFee,
+      totalPay: totalPay,
+      net: net
+    };
+  }
+
+  function verdictOf(apr) {
+    if (!isFinite(apr)) return '—';
+    if (apr >= 20) return '很贵';
+    if (apr >= 13) return '明显偏高';
+    if (apr >= 8) return '偏高';
+    if (apr >= 4) return '接近消费贷';
+    return '算便宜';
+  }
+
+  function noteOf(apr) {
+    if (!isFinite(apr)) return '—';
+    if (apr >= 20) {
+      return '这个成本已经高于多数银行消费贷，能一次付清就别分期';
+    }
+    if (apr >= 13) {
+      return '比银行消费贷（通常 6–10%）高出一截';
+    }
+    if (apr >= 8) {
+      return '略高于银行消费贷，短分期可以接受，长期限要慎重';
+    }
+    if (apr >= 4) {
+      return '和银行消费贷差不多，属于正常水平';
+    }
+    return '在消费分期里算便宜，注意别错过还款日';
+  }
+
+  /* ---------- 渲染 ---------- */
+
+  function paintChips() {
+    var buttons = el.periodChips.querySelectorAll('[data-period]');
+    for (var i = 0; i < buttons.length; i++) {
+      var v = parseInt(buttons[i].getAttribute('data-period'), 10);
+      buttons[i].setAttribute('aria-pressed', String(v === state.periods));
+    }
+  }
+
+  function paintRows() {
+    el.amount.value = state.amount;
+    el.fee.value = state.fee;
+    el.upfront.value = state.upfront;
+    el.headPeriod.textContent = state.periods + ' 期';
+  }
+
+  function paintAmort(result) {
+    if (!result.ok) {
+      el.amortBody.innerHTML = '';
+      return;
+    }
+    var rows = [];
+    var remain = state.amount;
+    for (var i = 1; i <= state.periods; i++) {
+      remain -= result.principalPerPeriod;
+      if (remain < 0.005) remain = 0;
+      rows.push(
+        '<tr>' +
+          '<td>' + i + '</td>' +
+          '<td>' + money(result.payment) + '</td>' +
+          '<td>' + money(result.principalPerPeriod) + '</td>' +
+          '<td class="is-fee">' + money(result.feePerPeriod) + '</td>' +
+          '<td>' + money(remain) + '</td>' +
+        '</tr>'
+      );
+    }
+    el.amortBody.innerHTML = rows.join('');
+  }
+
+  function render() {
+    var r = compute();
+
+    paintRows();
+    paintChips();
+
+    if (!r.ok) {
+      el.apr.textContent = '—';
+      el.formula.textContent = '—';
+      el.note.textContent = r.reason;
+      el.verdict.textContent = '—';
+      el.perPeriod.textContent = money(r.payment);
+      el.totalFee.textContent = money(r.totalFee);
+      el.totalPay.textContent = money(r.totalPay);
+      paintAmort(r);
+      return;
+    }
+
+    el.apr.textContent = pct(r.apr, 1);
+    el.verdict.textContent = verdictOf(r.apr);
+    el.formula.textContent = '月费率 ' + pct(state.fee, 2) + '% × 12 = ' +
+      pct(state.fee * 12, 1) + '% 名义 → 实际 ' + pct(r.apr, 1) +
+      '%（单利 ' + pct(r.aprSimple, 1) + '%）';
+    el.note.textContent = noteOf(r.apr);
+
+    el.perPeriod.innerHTML = money(r.payment) + '<small> 元</small>';
+    el.totalFee.innerHTML = money(r.totalFee) + '<small> 元</small>';
+    el.totalPay.innerHTML = money(r.totalPay) + '<small> 元</small>';
+
+    if (state.fee > 0) {
+      el.hint.innerHTML = '月费率按最初借的钱收，但本金每月都在还。' +
+        '借 <b>' + money(state.amount) + ' 元</b>分 ' + state.periods + ' 期，' +
+        '你平均只欠着约 <b>' + money(estimateAverageDebt()) + ' 元</b>，' +
+        '手续费却按全额收了 ' + state.periods + ' 次——所以真实年化是名义费率的 <b>' +
+        pct(r.apr / (state.fee * 12), 1) + ' 倍</b>。';
+    } else {
+      el.hint.innerHTML = '月费率为 0，分期没有额外成本，真实年化就是 0。' +
+        '注意有些机构说「免息」但收手续费，那本质仍是利息，把月费率填进去就能看到真实成本。';
+    }
+
+    paintAmort(r);
+  }
+
+  function estimateAverageDebt() {
+    return state.amount * (state.periods + 1) / (2 * state.periods);
+  }
+
+  /* ---------- 持久化 ---------- */
+
+  function save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({
+        amount: state.amount,
+        fee: state.fee,
+        upfront: state.upfront,
+        periods: state.periods
+      }));
+    } catch (e) {}
+  }
+
+  function restore() {
+    var saved = null;
+    try {
+      saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+    } catch (e) {}
+
+    var next = {
+      amount: DEFAULTS.amount,
+      fee: DEFAULTS.fee,
+      upfront: DEFAULTS.upfront,
+      periods: DEFAULTS.periods
+    };
+
+    if (saved && typeof saved === 'object') {
+      var v;
+      v = num(saved.amount, NaN);
+      if (isFinite(v)) next.amount = clamp(v, LIMITS.amount.min, LIMITS.amount.max);
+      v = num(saved.fee, NaN);
+      if (isFinite(v)) next.fee = clamp(v, LIMITS.fee.min, LIMITS.fee.max);
+      v = num(saved.upfront, NaN);
+      if (isFinite(v)) next.upfront = clamp(v, LIMITS.upfront.min, LIMITS.upfront.max);
+      v = num(saved.periods, NaN);
+      if (isFinite(v)) next.periods = Math.round(clamp(v, LIMITS.periods.min, LIMITS.periods.max));
+    }
+
+    state = next;
+  }
+
+  /* ---------- 事件 ---------- */
+
+  function bindInput(key, input, digits) {
+    input.addEventListener('input', function () {
+      var v = num(input.value, NaN);
+      if (!isFinite(v)) return;
+      state[key] = digits === undefined ? v : round(v, digits);
+      render();
+      save();
+    });
+    input.addEventListener('blur', function () {
+      var v = num(input.value, DEFAULTS[key]);
+      v = clamp(v, LIMITS[key].min, LIMITS[key].max);
+      state[key] = digits === undefined ? v : round(v, digits);
+      render();
+      save();
+    });
+  }
+
+  function stepValue(key) {
+    var base = state[key];
+    if (key === 'fee') return 0.05;
+    if (key === 'amount') return base >= 100000 ? 10000 : (base >= 20000 ? 2000 : 500);
+    if (key === 'upfront') return base >= 2000 ? 500 : 50;
+    return 1;
+  }
+
+  el.periodChips.addEventListener('click', function (event) {
+    var btn = event.target.closest('[data-period]');
+    if (!btn) return;
+    var v = parseInt(btn.getAttribute('data-period'), 10);
+    if (!isFinite(v)) return;
+    state.periods = clamp(v, LIMITS.periods.min, LIMITS.periods.max);
+    render();
+    save();
+  });
+
+  document.querySelectorAll('.step-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var key = btn.getAttribute('data-step-target');
+      var dir = parseInt(btn.getAttribute('data-step'), 10);
+      if (!key || !dir || !LIMITS[key]) return;
+
+      var next = state[key] + dir * stepValue(key);
+      var digits = key === 'fee' ? 2 : (key === 'amount' || key === 'upfront' ? 2 : 0);
+      next = round(clamp(next, LIMITS[key].min, LIMITS[key].max), digits);
+      state[key] = next;
+      render();
+      save();
+    });
+  });
+
+  el.reset.addEventListener('click', function () {
+    state = {
+      amount: DEFAULTS.amount,
+      fee: DEFAULTS.fee,
+      upfront: DEFAULTS.upfront,
+      periods: DEFAULTS.periods
+    };
+    render();
+    try { localStorage.removeItem(KEY); } catch (e) {}
+  });
+
+  bindInput('amount', el.amount, 2);
+  bindInput('fee', el.fee, 2);
+  bindInput('upfront', el.upfront, 2);
+
+  restore();
+  render();
+})();
+</script>
+</body>
+</html>
